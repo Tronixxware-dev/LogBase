@@ -13,6 +13,9 @@ import CategoryPicker from '@/components/CategoryPicker';
 import TrackingFields from '@/components/TrackingFields';
 import SerialsInput from '@/components/SerialsInput';
 import VariantsEditor, { newVariantRow } from '@/components/VariantsEditor';
+import PacksEditor from '@/components/PacksEditor';
+import PackQuantity from '@/components/PackQuantity';
+import { packsPayload, piecesFor, usablePacks } from '@/lib/packs';
 import { Suggestions, useHints } from '@/components/HintLists';
 import { brandForName } from '@/lib/productHints';
 import { ErrorBanner, Field, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
@@ -38,6 +41,12 @@ export default function NewProductPage() {
   });
   const [hasVariants, setHasVariants] = useState(false);
   const [variants, setVariants] = useState([]);
+  const [sellsPacks, setSellsPacks] = useState(false); // also sold by the carton / bag (wholesale)
+  const [packRows, setPackRows] = useState([]);
+  const [baseUnit, setBaseUnit] = useState('piece');
+  const [qtyUnit, setQtyUnit] = useState(''); // what the starting quantity is counted in: '' = single pieces, or a pack name
+  const stockPacks = sellsPacks && !hasVariants && !form.tracksSerials ? usablePacks(packRows) : [];
+  const startPieces = piecesFor(form.quantity, qtyUnit, stockPacks);
   const [serials, setSerials] = useState([]); // IMEI / serial numbers of the opening stock (a product without colours / sizes)
   const [variantSerials, setVariantSerials] = useState({}); // the same, per colour / size row (by the row's key)
   const [photos, setPhotos] = useState([]);
@@ -91,6 +100,16 @@ export default function NewProductPage() {
       return;
     }
 
+    let packList = [];
+    if (sellsPacks) {
+      const made = packsPayload(packRows);
+      if (made.error) {
+        setError(made.error);
+        return;
+      }
+      packList = made.packs;
+    }
+
     setSaving(true);
     try {
       const data = await createProduct({
@@ -103,9 +122,10 @@ export default function NewProductPage() {
         reorderThreshold: Number(form.reorderThreshold || 0),
         tracksSerials: Boolean(form.tracksSerials),
         warrantyMonths: Number(form.warrantyMonths || 0),
+        ...(sellsPacks && !hasVariants && !form.tracksSerials && packList.length > 0 ? { packs: packList, baseUnit: baseUnit.trim() || 'piece' } : {}),
         ...(hasVariants
           ? { variants: variantPayload }
-          : { quantity: Number(form.quantity || 0), ...(form.tracksSerials && serials.length > 0 ? { serials } : {}) }),
+          : { quantity: startPieces, ...(form.tracksSerials && serials.length > 0 ? { serials } : {}) }),
       });
       const productId = data.product._id;
 
@@ -221,16 +241,30 @@ export default function NewProductPage() {
           )}
         </div>
 
+        {!hasVariants && !form.tracksSerials && (
+        <PacksEditor
+          enabled={sellsPacks}
+          onEnabled={setSellsPacks}
+          rows={packRows}
+          onRows={setPackRows}
+          baseUnit={baseUnit}
+          onBaseUnit={setBaseUnit}
+          sellingPrice={form.sellingPrice}
+        />
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!hasVariants && (
-            <Field label="Starting quantity">
-              <input
-                type="number"
-                name="quantity"
+            <Field label="Starting quantity" hint={stockPacks.length > 0 ? 'Count it in cartons or bags if that is how you bought it.' : undefined}>
+              <PackQuantity
+                packs={stockPacks}
+                baseUnit={baseUnit}
                 value={form.quantity}
-                onChange={handleChange}
-                min="0"
-                className={inputClass}
+                unit={qtyUnit}
+                onChange={(value, unit) => {
+                  setForm((prev) => ({ ...prev, quantity: value }));
+                  setQtyUnit(unit);
+                }}
               />
             </Field>
           )}
@@ -290,25 +324,25 @@ export default function NewProductPage() {
           />
         </Field>
 
+        <button
+          type="submit"
+          onClick={() => { goSale.current = false; }}
+          disabled={saving || Boolean(savedProductId)}
+          className={`${primaryButtonClass} w-full py-2.5`}
+        >
+          {saving && !goSale.current ? 'Saving…' : 'Save product'}
+        </button>
+
         {canSell && (
           <button
             type="submit"
             onClick={() => { goSale.current = true; }}
             disabled={saving || Boolean(savedProductId)}
-            className={`${primaryButtonClass} w-full py-2.5`}
+            className={`${secondaryButtonClass} w-full py-2.5`}
           >
             {saving && goSale.current ? 'Saving…' : 'Save and record a sale'}
           </button>
         )}
-
-        <button
-          type="submit"
-          onClick={() => { goSale.current = false; }}
-          disabled={saving || Boolean(savedProductId)}
-          className={`${canSell ? secondaryButtonClass : primaryButtonClass} w-full py-2.5`}
-        >
-          {saving && !goSale.current ? 'Saving…' : 'Save product'}
-        </button>
 
         {savedProductId && (
           <p className="text-center text-sm text-gray-600">

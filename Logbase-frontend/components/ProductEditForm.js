@@ -7,6 +7,7 @@ import CategoryPicker from '@/components/CategoryPicker';
 import { useUser } from '@/components/UserProvider';
 import { useShops } from '@/lib/shops';
 import TrackingFields from '@/components/TrackingFields';
+import PacksEditor from '@/components/PacksEditor';
 import { Field, inputClass } from '@/components/ui';
 
 // The product's own fields (name, category, prices, stock, reorder level).
@@ -91,7 +92,9 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
         ) : (
           <Field
             label={multiple ? 'In stock here' : 'In stock'}
-            hint={multiple ? 'What this store holds. To correct the count, use Adjust stock.' : 'Only change this to correct a counting mistake.'}
+            hint={`${multiple ? 'What this store holds. To correct the count, use Adjust stock.' : 'Only change this to correct a counting mistake.'}${
+              (form.packRows || []).length > 0 ? ' Counted in single pieces here; to count in cartons or bags use Adjust stock.' : ''
+            }`}
           >
             <input
               type="number"
@@ -115,6 +118,18 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
           />
         </Field>
       </div>
+
+      {!hasVariants && !form.tracksSerials && (
+      <PacksEditor
+        enabled={Boolean(form.sellsPacks)}
+        onEnabled={(v) => onChange('sellsPacks', v)}
+        rows={form.packRows || []}
+        onRows={(rows) => onChange('packRows', rows)}
+        baseUnit={form.baseUnit || 'piece'}
+        onBaseUnit={(v) => onChange('baseUnit', v)}
+        sellingPrice={form.sellingPrice}
+      />
+      )}
 
       <TrackingFields form={form} onChange={onChange} />
     </div>

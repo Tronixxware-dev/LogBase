@@ -13,6 +13,8 @@ import { useUser } from '@/components/UserProvider';
 import PageHeader from '@/components/PageHeader';
 import DataTable from '@/components/DataTable';
 import FilterBar from '@/components/FilterBar';
+import { stockInPacks } from '@/lib/packs';
+import { unitWord } from '@/lib/packs';
 import {
   ErrorBanner,
   LoadingState,
@@ -115,7 +117,19 @@ function ProductsList() {
             <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100">
               {cover && <img src={cover.url} alt={p.name} className="h-full w-full object-cover" />}
             </div>
-            <span className="font-medium text-gray-900">{p.name}</span>
+            <div className="min-w-0">
+              <span className="font-medium text-gray-900">{p.name}</span>
+              {(p.packs || []).length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">{unitWord(p.baseUnit, 1)}</span>
+                  {p.packs.map((pk) => (
+                    <span key={pk.name} className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+                      {pk.name} of {pk.unitsPerPack}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
       },
@@ -150,7 +164,16 @@ function ProductsList() {
       label: 'In stock',
       render: (p) => (
         <span className={isLow(p) ? 'font-medium text-red-600' : 'font-medium text-gray-900'}>
-          {p.quantity}
+          {(p.packs || []).length > 0 ? (
+            <>
+              <span className="block">{stockInPacks(p, p.quantity) || `${p.quantity} ${unitWord(p.baseUnit, p.quantity)}`}</span>
+              <span className="block text-xs font-normal text-gray-500">
+                {stockInPacks(p, p.quantity) ? `${p.quantity} ${unitWord(p.baseUnit, p.quantity)} in total` : 'less than one full pack'}
+              </span>
+            </>
+          ) : (
+            p.quantity
+          )}
           {isLow(p) && (
             <span className="ml-2 text-xs font-normal text-red-500">{p.quantity <= 0 ? 'out of stock' : 'low'}</span>
           )}

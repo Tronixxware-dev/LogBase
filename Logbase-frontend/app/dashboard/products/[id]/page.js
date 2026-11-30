@@ -17,6 +17,7 @@ import { useShops } from '@/lib/shops';
 import { forShop } from '@/lib/shopStorage';
 import PageHeader from '@/components/PageHeader';
 import ProductEditForm from '@/components/ProductEditForm';
+import { packRowsFrom, packsPayload } from '@/lib/packs';
 import ProductPhotosEditor from '@/components/ProductPhotosEditor';
 import ProductSerials from '@/components/ProductSerials';
 import VariantsManager from '@/components/VariantsManager';
@@ -37,7 +38,16 @@ function formFromProduct(p) {
     reorderThreshold: p.reorderThreshold ?? 0,
     tracksSerials: Boolean(p.tracksSerials),
     warrantyMonths: p.warrantyMonths ?? 0,
+    sellsPacks: (p.packs || []).length > 0,
+    baseUnit: p.baseUnit || 'piece',
+    packRows: packRowsFrom(p.packs),
   };
+}
+
+// the packs the form would save, as text, to tell whether they changed
+function packsKey(sells, rows) {
+  const made = sells ? packsPayload(rows) : { packs: [] };
+  return JSON.stringify(made.packs || made.error);
 }
 
 function rowsFromProduct(p) {
@@ -111,6 +121,8 @@ export default function ProductDetailPage() {
       Number(form.reorderThreshold || 0) !== (product.reorderThreshold || 0) ||
       Boolean(form.tracksSerials) !== Boolean(product.tracksSerials) ||
       Number(form.warrantyMonths || 0) !== (product.warrantyMonths || 0) ||
+      packsKey(form.sellsPacks, form.packRows) !== JSON.stringify((product.packs || []).map((x) => ({ name: x.name, unitsPerPack: x.unitsPerPack, price: x.price }))) ||
+      (form.sellsPacks && (form.baseUnit || 'piece').trim() !== (product.baseUnit || 'piece')) ||
       (!hasVariants && Number(form.quantity || 0) !== product.quantity));
 
   const removedRows = rows.filter((r) => r.removed);
@@ -209,6 +221,16 @@ export default function ProductDetailPage() {
       }
     }
 
+    let packList = [];
+    if (form.sellsPacks) {
+      const made = packsPayload(form.packRows);
+      if (made.error) {
+        setError(made.error);
+        return;
+      }
+      packList = made.packs;
+    }
+
     setSaving(true);
     let anySaved = false; // did at least one step reach the server?
     try {
@@ -227,6 +249,8 @@ export default function ProductDetailPage() {
           reorderThreshold: Number(form.reorderThreshold || 0),
           tracksSerials: Boolean(form.tracksSerials),
           warrantyMonths: Number(form.warrantyMonths || 0),
+          packs: packList,
+          baseUnit: form.sellsPacks ? (form.baseUnit || '').trim() || 'piece' : product.baseUnit || 'piece',
         };
         if (isOwner) payload.costPrice = Number(form.costPrice);
         if (!hasVariants && !multiple) payload.quantity = Number(form.quantity || 0);

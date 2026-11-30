@@ -14,6 +14,7 @@
 //   { t: 'barcode', code, label? }                                      decorative barcode drawn from the number
 
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import { packCount } from '@/lib/packs';
 import { describePhone } from '@/lib/phone';
 import { serviceLabel } from '@/lib/laundry';
 import { methodLabel } from '@/lib/jobs';
@@ -28,7 +29,7 @@ function showSeller(org) {
 // A sale (see buildReceipt in lib/receipt.js)
 export function saleDoc(receipt) {
   const phone = describePhone(receipt.customerPhone).display;
-  const count = receipt.items.reduce((n, i) => n + i.quantity, 0);
+  const count = receipt.items.reduce((n, i) => n + (i.pack ? i.pack.quantity : i.quantity), 0);
 
   const info = [
     ['Receipt #', receipt.number],
@@ -45,7 +46,10 @@ export function saleDoc(receipt) {
     if (item.serials.length > 0) notes.push(`IMEI / serial: ${item.serials.join(', ')}`);
     if (item.warrantyEndsAt) notes.push(`Warranty until ${formatDate(item.warrantyEndsAt)}`);
     if (item.returnedQuantity > 0) notes.push(`Returned ${item.returnedQuantity}: -${formatMoney(item.returnedAmount)}`);
-    return { name: item.name, sub: `${item.quantity} @ ${formatMoney(item.unitPrice)}`, amount: formatMoney(item.amount), notes };
+    const sub = item.pack
+      ? `${packCount(item.pack.name, item.pack.quantity)} @ ${formatMoney(item.pack.price)}`
+      : `${item.quantity} @ ${formatMoney(item.unitPrice)}`;
+    return { name: item.name, sub, amount: formatMoney(item.amount), notes };
   });
 
   const totals = [];

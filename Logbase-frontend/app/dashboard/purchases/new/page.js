@@ -16,6 +16,8 @@ import PageHeader from '@/components/PageHeader';
 import PhoneInput from '@/components/PhoneInput';
 import PhotosPicker from '@/components/PhotosPicker';
 import SerialsInput from '@/components/SerialsInput';
+import PackQuantity from '@/components/PackQuantity';
+import { piecesFor, stockLabel, unitWord } from '@/lib/packs';
 import { DEFAULT_COUNTRY, parsePhone, phoneKey } from '@/lib/phone';
 import { ErrorBanner, Field, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
 
@@ -28,7 +30,7 @@ let lineCounter = 0;
 function newLine(productId = '') {
   lineCounter += 1;
   // serials: IMEI / serial numbers received (optional, only for tracked products); with colours they live in each pick
-  return { key: lineCounter, productId, quantity: 1, cost: '', picks: {}, serials: [] };
+  return { key: lineCounter, productId, quantity: 1, unit: '', cost: '', picks: {}, serials: [] };
 }
 
 export default function NewPurchasePage() {
@@ -110,7 +112,8 @@ export default function NewPurchasePage() {
     return [
       {
         product: product._id,
-        quantity: serials ? serials.length : Number(line.quantity) || 0,
+        // stock is kept in pieces: cartons / bags typed here are turned into pieces (the cost stays per piece)
+        quantity: serials ? serials.length : piecesFor(line.quantity, line.unit, product.packs),
         costPricePerUnit: Number(line.cost) || 0,
         serials,
       },
@@ -132,6 +135,7 @@ export default function NewPurchasePage() {
       productId: id,
       picks: {},
       quantity: 1,
+      unit: '',
       serials: [],
       cost: product ? costFor(product, null) : '',
     });
@@ -290,7 +294,7 @@ export default function NewPurchasePage() {
                       value={p._id}
                       disabled={p._id !== line.productId && lines.some((l) => l.productId === p._id)}
                     >
-                      {p.name} — {p.quantity} in stock
+                      {p.name} — {stockLabel(p, p.quantity)} in stock
                     </option>
                   ))}
                 </select>
@@ -374,18 +378,22 @@ export default function NewPurchasePage() {
               {product && variants.length === 0 && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Quantity received">
-                    <input
-                      type="number"
-                      min="1"
-                      value={product.tracksSerials && line.serials.length > 0 ? line.serials.length : line.quantity}
-                      disabled={product.tracksSerials && line.serials.length > 0}
-                      onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                      className={inputClass}
-                      required
-                    />
+                    {product.tracksSerials && line.serials.length > 0 ? (
+                      <input type="number" value={line.serials.length} disabled className={inputClass} />
+                    ) : (
+                      <PackQuantity
+                        packs={product.packs}
+                        baseUnit={product.baseUnit}
+                        value={line.quantity}
+                        unit={line.unit || ''}
+                        min="1"
+                        required
+                        onChange={(value, unit) => updateLine(line.key, { quantity: value, unit })}
+                      />
+                    )}
                   </Field>
                   {isOwner && (
-                    <Field label="Cost per unit (₦)">
+                    <Field label={product.packs?.length > 0 ? `Cost per ${unitWord(product.baseUnit, 1)} (₦)` : 'Cost per unit (₦)'}>
                       <input
                         type="number"
                         min="0"

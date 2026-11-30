@@ -10,6 +10,8 @@ import { useUser } from '@/components/UserProvider';
 import { forShop } from '@/lib/shopStorage';
 import { useShops } from '@/lib/shops';
 import PageHeader from '@/components/PageHeader';
+import PackQuantity from '@/components/PackQuantity';
+import { piecesFor, stockInPacks, stockLabel } from '@/lib/packs';
 import {
   ErrorBanner,
   Field,
@@ -37,6 +39,7 @@ export default function AdjustStockPage() {
   const [type, setType] = useState('damaged');
   const [direction, setDirection] = useState('out');
   const [quantity, setQuantity] = useState('');
+  const [qtyUnit, setQtyUnit] = useState(''); // '' = single pieces, or the name of a carton / bag the product is sold in
   const [note, setNote] = useState('');
 
   const load = useCallback(async () => {
@@ -60,7 +63,9 @@ export default function AdjustStockPage() {
   const variant = hasVariants ? product.variants.find((v) => v._id === variantId) || null : null;
   const current = product ? (hasVariants ? (variant ? variant.quantity : null) : product.quantity) : null;
   const info = typeInfo(type);
-  const after = current == null ? null : previewStock({ current, type, quantity, direction });
+  const packs = product && !hasVariants ? product.packs || [] : [];
+  const pieces = piecesFor(quantity, qtyUnit, packs); // stock is kept in pieces
+  const after = current == null ? null : previewStock({ current, type, quantity: quantity === '' ? '' : pieces, direction });
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -83,7 +88,7 @@ export default function AdjustStockPage() {
         variant: variant ? variant._id : undefined,
         type,
         direction: type === 'other' ? direction : undefined,
-        quantity: Number(quantity),
+        quantity: pieces,
         note: note.trim(),
       });
       if (data.approvalRequired) {
@@ -97,6 +102,7 @@ export default function AdjustStockPage() {
         notifySuccess('Stock adjusted', `${label}: ${a.before} to ${a.after}`);
       }
       setQuantity('');
+      setQtyUnit('');
       setNote('');
       await load();
     } catch (err) {
@@ -143,7 +149,7 @@ export default function AdjustStockPage() {
             <option value="">Choose a product…</option>
             {shown.map((p) => (
               <option key={p._id} value={p._id}>
-                {p.name} ({p.quantity} in stock)
+                {p.name} ({stockLabel(p, p.quantity)} in stock)
               </option>
             ))}
           </select>
@@ -183,15 +189,17 @@ export default function AdjustStockPage() {
 
         <Field
           label={type === 'count' ? 'How many are on the shelf now?' : 'How many units?'}
-          hint={current != null ? `The system shows ${current} in stock now.` : undefined}
+          hint={current != null ? `The system shows ${current} in stock now${packs.length > 0 && stockInPacks(product, current) ? ` (${stockInPacks(product, current)})` : ''}.` : undefined}
         >
-          <input
-            type="number"
-            min="0"
+          <PackQuantity
+            packs={packs}
+            baseUnit={product ? product.baseUnit : undefined}
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            className={inputClass}
-            aria-label="Quantity"
+            unit={qtyUnit}
+            onChange={(value, unit) => {
+              setQuantity(value);
+              setQtyUnit(unit);
+            }}
           />
         </Field>
 

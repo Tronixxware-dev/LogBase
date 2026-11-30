@@ -10,6 +10,8 @@ import { notifySuccess } from '@/lib/feedback';
 import { useShops } from '@/lib/shops';
 import PageHeader from '@/components/PageHeader';
 import SerialsInput from '@/components/SerialsInput';
+import PackQuantity from '@/components/PackQuantity';
+import { piecesFor, stockLabel } from '@/lib/packs';
 import { Icon } from '@/components/Icons';
 import {
   EmptyState,
@@ -23,7 +25,7 @@ import {
 } from '@/components/ui';
 
 let rowCounter = 0;
-const newRow = () => ({ key: `r${(rowCounter += 1)}`, productId: '', variantId: '', quantity: '1', serials: [] });
+const newRow = () => ({ key: `r${(rowCounter += 1)}`, productId: '', variantId: '', quantity: '1', unit: '', serials: [] });
 
 // Send stock from the store you are working in to another store. It leaves this store now and joins the other one
 // when someone there accepts it.
@@ -64,12 +66,12 @@ export default function NewTransferPage() {
 
   function chooseProduct(row, productId) {
     const product = products.find((p) => p._id === productId);
-    updateRow(row.key, { productId, variantId: '', quantity: '1', serials: [] });
+    updateRow(row.key, { productId, variantId: '', quantity: '1', unit: '', serials: [] });
     if (product && product.tracksSerials && !(product.variants || []).length) loadSerials(product, '');
   }
 
   function chooseVariant(row, product, variantId) {
-    updateRow(row.key, { variantId, quantity: '1', serials: [] });
+    updateRow(row.key, { variantId, quantity: '1', unit: '', serials: [] });
     if (product.tracksSerials && variantId) loadSerials(product, variantId);
   }
 
@@ -88,7 +90,8 @@ export default function NewTransferPage() {
       const variant = variants.find((v) => v._id === row.variantId);
       if (variants.length > 0 && !variant) return setError(`Item ${i + 1}: choose the colour / size of ${product.name}.`);
       const have = variant ? variant.quantity : product.quantity;
-      const quantity = Number(row.quantity);
+      // cartons / bags typed here are turned into pieces: stock is kept in pieces
+      const quantity = variant ? Number(row.quantity) : piecesFor(row.quantity, row.unit, product.packs);
       if (!Number.isFinite(quantity) || quantity <= 0) return setError(`Item ${i + 1}: enter how many pieces to send.`);
       if (product.tracksSerials && !Number.isInteger(quantity)) return setError(`Item ${i + 1}: ${product.name} is sent in whole pieces.`);
       if (product.tracksSerials && row.serials.length > quantity) {
@@ -193,7 +196,7 @@ export default function NewTransferPage() {
                   <option value="">Choose a product</option>
                   {products.map((p) => (
                     <option key={p._id} value={p._id} disabled={p.quantity <= 0 && !(p.variants || []).some((v) => v.quantity > 0)}>
-                      {p.name} ({p.quantity} here)
+                      {p.name} ({stockLabel(p, p.quantity)} here)
                     </option>
                   ))}
                 </select>
@@ -215,16 +218,27 @@ export default function NewTransferPage() {
               {product && (variants.length === 0 || variant) && (
                 <>
                   <Field label={product.tracksSerials ? 'Pieces to send' : 'Quantity'} hint={have !== null ? `${have} available in ${active ? active.name : 'this store'}` : undefined}>
-                    <input
-                      type="number"
-                      min="1"
-                      max={have > 0 ? have : undefined}
-                      step={product.tracksSerials ? '1' : 'any'}
-                      inputMode={product.tracksSerials ? 'numeric' : 'decimal'}
-                      value={row.quantity}
-                      onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
-                      className={inputClass}
-                    />
+                    {!product.tracksSerials && variants.length === 0 && (product.packs || []).length > 0 ? (
+                      <PackQuantity
+                        packs={product.packs}
+                        baseUnit={product.baseUnit}
+                        value={row.quantity}
+                        unit={row.unit || ''}
+                        min="1"
+                        onChange={(value, unit) => updateRow(row.key, { quantity: value, unit })}
+                      />
+                    ) : (
+                      <input
+                        type="number"
+                        min="1"
+                        max={have > 0 ? have : undefined}
+                        step={product.tracksSerials ? '1' : 'any'}
+                        inputMode={product.tracksSerials ? 'numeric' : 'decimal'}
+                        value={row.quantity}
+                        onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
+                        className={inputClass}
+                      />
+                    )}
                   </Field>
                   {product.tracksSerials && (
                     <Field

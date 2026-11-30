@@ -15,6 +15,7 @@ import PhoneInput from '@/components/PhoneInput';
 import SalePhotosPicker from '@/components/SalePhotosPicker';
 import SerialsInput from '@/components/SerialsInput';
 import { warrantyLabel } from '@/lib/serials';
+import { pluralOf, stockInPacks, stockLabel, unitWord } from '@/lib/packs';
 import { DEFAULT_COUNTRY, parsePhone, phoneKey } from '@/lib/phone';
 import { ErrorBanner, Field, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
 import Avatar from '@/components/Avatar';
@@ -27,7 +28,7 @@ function newLine(productId = '') {
   lineCounter += 1;
   // serials: the IMEI / serial numbers when the product is tracked (plain products); with colours they live in each pick.
   // warrantyMonths: '' means the product's own default warranty.
-  return { key: lineCounter, productId, quantity: 1, unitPrice: '', picks: {}, serials: [], warrantyMonths: '' };
+  return { key: lineCounter, productId, quantity: 1, unitPrice: '', picks: {}, serials: [], warrantyMonths: '', unit: '' };
 }
 
 export default function NewSalePage() {
@@ -127,9 +128,12 @@ export default function NewSalePage() {
         .filter((item) => item.quantity > 0);
     }
     const serials = product.tracksSerials ? line.serials : undefined;
+    // sold by the carton / bag: the quantity and the price are per pack (the server turns it into pieces)
+    const pack = !serials && line.unit ? (product.packs || []).find((x) => x.name === line.unit) : null;
     return [
       {
         product: product._id,
+        ...(pack ? { pack: pack.name } : {}),
         quantity: serials ? serials.length : Number(line.quantity) || 0,
         unitPrice: Number(line.unitPrice) || 0,
         serials,
@@ -155,6 +159,7 @@ export default function NewSalePage() {
       quantity: 1,
       serials: [],
       warrantyMonths: '',
+      unit: '',
       unitPrice: product ? priceFor(product, null) : '',
     });
     if (product?.tracksSerials && !onShelf[id]) {
@@ -302,8 +307,14 @@ export default function NewSalePage() {
             newCustomer: customer ? null : newCustomer,
             summary,
           });
-          applyLocalStock(items);
-          setProducts((prev) => takeOffStock(prev, items));
+          // stock is counted in pieces: a carton / bag sold is that many pieces off the shelf
+          const stockItems = items.map((it) => {
+            if (!it.pack) return it;
+            const size = ((products.find((p) => p._id === it.product) || {}).packs || []).find((x) => x.name === it.pack)?.unitsPerPack || 1;
+            return { ...it, quantity: it.quantity * size };
+          });
+          applyLocalStock(stockItems);
+          setProducts((prev) => takeOffStock(prev, stockItems));
           setSavedOffline({ customerName: summary.customerName, total: summary.total });
           notifySuccess('Saved on this phone', 'It will be sent when you are back online');
           resetForm();
@@ -376,6 +387,7 @@ export default function NewSalePage() {
           const variants = product?.variants || [];
           const lineTotal = itemsOf(line).reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
           const plainAvailable = product?.quantity;
+          const soldPack = line.unit ? (product?.packs || []).find((x) => x.name === line.unit) : null; // sold by the carton / bag
           const cover = product?.images?.find((img) => img.isCover) || product?.images?.[0];
 
           return (
@@ -409,7 +421,7 @@ export default function NewSalePage() {
                       value={p._id}
                       disabled={p._id !== line.productId && lines.some((l) => l.productId === p._id)}
                     >
-                      {p.name} — {p.quantity} in stock
+                      {p.name} — {stockLabel(p, p.quantity)} in stock
                     </option>
                   ))}
                 </select>
@@ -516,25 +528,54 @@ export default function NewSalePage() {
                       />
                     </Field>
                   )}
+                  {!product.tracksSerials && (product.packs || []).length > 0 && (
+                    <Field label="Sell by">
+                      <select
+                        value={line.unit}
+                        onChange={(e) => {
+                          const chosen = (product.packs || []).find((x) => x.name === e.target.value);
+                          updateLine(line.key, { unit: e.target.value, quantity: 1, unitPrice: chosen ? chosen.price : priceFor(product, null) });
+                        }}
+                        className={inputClass}
+                      >
+                        <option value="">{(product.baseUnit || 'piece').replace(/^./, (c) => c.toUpperCase())} (single)</option>
+                        {(product.packs || []).map((x) => (
+                          <option key={x.name} value={x.name}>
+                            {x.name} ({x.unitsPerPack} {unitWord(product.baseUnit, x.unitsPerPack)})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label={product.tracksSerials ? 'Units' : 'Quantity'}>
+                    <Field label={product.tracksSerials ? 'Units' : line.unit ? `Number of ${pluralOf(line.unit.toLowerCase())}` : 'Quantity'}>
                       {product.tracksSerials ? (
                         <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
                           {line.serials.length} <span className="text-xs text-gray-400">(one for each number)</span>
                         </p>
                       ) : (
-                        <input
-                          type="number"
-                          min="1"
-                          max={plainAvailable > 0 ? plainAvailable : undefined}
-                          value={line.quantity}
-                          onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                          className={inputClass}
-                          required
-                        />
+                        <>
+                          <input
+                            type="number"
+                            min="1"
+                            step={line.unit ? '1' : undefined}
+                            max={line.unit ? Math.floor(plainAvailable / (soldPack?.unitsPerPack || 1)) || undefined : plainAvailable > 0 ? plainAvailable : undefined}
+                            value={line.quantity}
+                            onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
+                            className={inputClass}
+                            required
+                          />
+                          {soldPack && (
+                            <p className="mt-1 text-xs text-gray-500">
+                              = {(Number(line.quantity) || 0) * soldPack.unitsPerPack} {unitWord(product.baseUnit, (Number(line.quantity) || 0) * soldPack.unitsPerPack)}.{' '}
+                              In stock: {plainAvailable} {unitWord(product.baseUnit, plainAvailable)}
+                              {stockInPacks(product, plainAvailable) ? ` (${stockInPacks(product, plainAvailable)})` : ''}.
+                            </p>
+                          )}
+                        </>
                       )}
                     </Field>
-                    <Field label="Unit price (₦)">
+                    <Field label={line.unit ? `Price of one ${line.unit.toLowerCase()} (₦)` : 'Unit price (₦)'}>
                       <input
                         type="number"
                         min="0"

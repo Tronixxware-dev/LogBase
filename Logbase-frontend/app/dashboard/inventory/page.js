@@ -15,6 +15,7 @@ import InventoryTabs from '@/components/InventoryTabs';
 import DataTable from '@/components/DataTable';
 import { Icon } from '@/components/Icons';
 import FilterBar from '@/components/FilterBar';
+import { stockLabel } from '@/lib/packs';
 import {
   Badge,
   EmptyState,
@@ -224,7 +225,7 @@ function InventoryView() {
       label: multiple ? `In ${storeName}` : 'In stock',
       render: (p) => (
         <span className="font-medium text-gray-900">
-          {p.quantity}
+          {stockLabel(p, p.quantity)}
         </span>
       ),
     },
@@ -402,7 +403,7 @@ function InventoryView() {
                       <p className="truncate text-sm font-medium text-gray-900">{p.name}</p>
                       <p className="text-xs text-gray-500">{formatMoney(p.sellingPrice)}</p>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-gray-900">{p.quantity}</span>
+                        <span className="text-sm font-semibold text-gray-900">{stockLabel(p, p.quantity)}</span>
                         <StockBadge product={p} />
                       </div>
                       {archive && canManage && (

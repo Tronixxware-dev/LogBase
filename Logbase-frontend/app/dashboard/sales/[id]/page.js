@@ -14,6 +14,7 @@ import SaleGallery from '@/components/SaleGallery';
 import ReturnPanel from '@/components/ReturnPanel';
 import { ErrorBanner, LoadingState, StatusBadge, cardClass } from '@/components/ui';
 import { PersonChip } from '@/components/Avatar';
+import { packCount } from '@/lib/packs';
 import { Detail, DetailCard, DetailGrid, DetailSubhead, MoneyStrip } from '@/components/DetailParts';
 
 function lineName(line) {
@@ -109,7 +110,9 @@ export default function SaleDetailPage() {
                     </Link>
                   )}
                   <span className="ml-2 text-gray-400">
-                    {line.quantity} × {formatMoney(line.unitPrice)}
+                    {line.packName && line.returnedQuantity === 0 && line.quantity === line.packQuantity * line.packSize
+                      ? `${packCount(line.packName, line.packQuantity)} × ${formatMoney(line.packPrice)} (${line.quantity} pieces)`
+                      : `${line.quantity} × ${formatMoney(line.unitPrice)}`}
                   </span>
                   {line.returnedQuantity > 0 && (
                     <span className="ml-2 text-xs text-gray-500">({line.returnedQuantity} returned)</span>

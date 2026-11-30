@@ -3,6 +3,7 @@
 import { formatMoney, formatDate, formatDateTime } from '@/lib/format';
 import { phoneKey } from '@/lib/phone';
 import { closingOf, identityLines } from '@/lib/settings';
+import { packCount } from '@/lib/packs';
 
 function num(value) {
   const n = Number(value);
@@ -33,6 +34,11 @@ export function buildReceipt({ sale, lines }) {
       amount: round2(num(line.totalAmount) + num(line.returnedAmount)),
       returnedQuantity: returned,
       returnedAmount: round2(num(line.returnedAmount)),
+      // sold by the carton / bag and nothing came back: show it as packs ("2 cartons @ price")
+      pack:
+        line.packName && returned === 0 && num(line.quantity) === num(line.packQuantity) * num(line.packSize)
+          ? { name: line.packName, quantity: num(line.packQuantity), size: num(line.packSize), price: num(line.packPrice) }
+          : null,
       // the units the customer still has, and the warranty on them
       serials: Array.isArray(line.serials) ? line.serials : [],
       warrantyMonths: num(line.warrantyMonths),
@@ -92,7 +98,11 @@ export function receiptText(receipt, businessName, org) {
   if (receipt.customerName) lines.push(`Customer: ${receipt.customerName}`);
   lines.push('');
   for (const item of receipt.items) {
-    lines.push(`${item.quantity} x ${item.name} @ ${formatMoney(item.unitPrice)} = ${formatMoney(item.amount)}`);
+    lines.push(
+      item.pack
+        ? `${packCount(item.pack.name, item.pack.quantity)} x ${item.name} @ ${formatMoney(item.pack.price)} = ${formatMoney(item.amount)}`
+        : `${item.quantity} x ${item.name} @ ${formatMoney(item.unitPrice)} = ${formatMoney(item.amount)}`
+    );
     if (item.serials.length > 0) lines.push(`   IMEI / serial: ${item.serials.join(', ')}`);
     if (item.warrantyEndsAt) lines.push(`   Warranty until ${formatDate(item.warrantyEndsAt)}`);
     if (item.returnedQuantity > 0) {
