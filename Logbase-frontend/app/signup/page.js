@@ -6,7 +6,7 @@ import { registerBusiness, setToken } from '@/lib/api';
 import AuthShell, { AuthButton, AuthError, AuthField } from '@/components/AuthShell';
 import { Icon } from '@/components/Icons';
 import { BUSINESS_TYPES, DEFAULT_BUSINESS_TYPE } from '@/lib/businessTypes';
-import { PLANS, PREVIEW_UNITS, naira } from '@/lib/site';
+import { PLANS, TRIAL_DAYS, naira } from '@/lib/site';
 import { useNativeApp } from '@/lib/nativeApp';
 
 const PLAN_KEYS = PLANS.map((p) => p.key);
@@ -58,7 +58,7 @@ function PlanStep({ plan, interval, onPlan, onInterval, onNext }) {
               <span className="mt-1 block text-xs text-gray-500">{p.tagline}</span>
               <span className="mt-2 block text-xs text-gray-600">{p.features.join(' · ')}</span>
               {p.key !== 'free' && (
-                <span className="mt-2 block text-xs font-medium text-green-700">Try it first: add up to {PREVIEW_UNITS} products before you pay.</span>
+                <span className="mt-2 block text-xs font-medium text-green-700">Try {p.name} free for {TRIAL_DAYS} days. No card needed.</span>
               )}
             </button>
           );

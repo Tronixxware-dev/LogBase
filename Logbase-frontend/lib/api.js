@@ -476,6 +476,11 @@ export function startCheckout(plan, interval, autoRenew = false) {
   return apiRequest('/billing/checkout', { method: 'POST', body: { plan, interval, autoRenew: autoRenew === true }, auth: true });
 }
 
+// Starts the free 30-day trial of Starter or Business (once per business, no card). Returns { message, subscription }.
+export function startFreeTrial(plan, interval = 'monthly') {
+  return apiRequest('/billing/start-trial', { method: 'POST', body: { plan, interval }, auth: true });
+}
+
 // Turns automatic renewal on or off. Returns { autoRenew, subscription }.
 export function setAutoRenew(enabled) {
   return apiRequest('/billing/auto-renew', { method: 'PUT', body: { enabled: Boolean(enabled) }, auth: true });

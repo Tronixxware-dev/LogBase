@@ -93,11 +93,11 @@ const STEPS = [
 const FAQ = [
   {
     q: 'Do I need a card to start?',
-    a: 'No. You pick a plan when you sign up. Free needs no card and has no time limit. Starter and Business let you try the app with 7 products first, and you only pay when you want to add more.',
+    a: 'No. You pick a plan when you sign up. Free needs no card and has no time limit. Starter and Business are free to try for 30 days, with all of that plan, and you only pay if you want to keep it after that.',
   },
   {
     q: 'What happens when my subscription ends?',
-    a: 'Your business moves to the Free plan. Nothing is deleted or hidden; the Free plan only limits how many units you can hold in stock and does not include staff accounts. Subscribe again at any time to lift the limits.',
+    a: 'Your business moves to the Free plan (up to 30 units in stock, no staff accounts). Nothing is deleted or hidden; the Free plan only limits how many units you can add. Subscribe again at any time to lift the limits.',
   },
   {
     q: 'Does it really work without internet?',

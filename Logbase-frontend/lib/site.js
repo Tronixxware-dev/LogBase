@@ -21,8 +21,10 @@ export const SITE = {
 
 // What the plans cost, in naira. Keep this the same as the backend's config/plans.js
 // (that file is what actually charges people; this one only shows the prices on the home page).
-// A business that picks Starter or Business at sign-up may put this many units in stock before it pays (keep the same as PREVIEW_UNITS in the backend's config/plans.js).
-export const PREVIEW_UNITS = 7;
+// The Free plan holds this many units in stock (keep the same as FREE_UNITS in the backend's config/plans.js).
+export const FREE_UNITS = 30;
+// A business that picks Starter or Business gets this many days of that plan free (keep the same as NEW_TRIAL_DAYS in the backend's config/plans.js).
+export const TRIAL_DAYS = 30;
 
 export const PLANS = [
   {
@@ -31,7 +33,7 @@ export const PLANS = [
     tagline: 'To try LogBase for yourself',
     monthly: 0,
     yearly: 0,
-    features: ['Up to 7 units in stock', 'Owner account only (no staff accounts)', 'Laundromats and tailors: up to 30 orders a month'],
+    features: [`Up to ${FREE_UNITS} units in stock`, 'Owner account only (no staff accounts)', 'Laundromats and tailors: up to 30 orders a month'],
   },
   {
     key: 'starter',

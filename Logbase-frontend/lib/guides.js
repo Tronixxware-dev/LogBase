@@ -54,7 +54,7 @@ export const GUIDES = [
         title: 'How LogBase helps',
         paras: [
           'LogBase is built around this routine. You add your products with their prices and opening stock (or import them from a spreadsheet), then record sales and purchases every day. Stock goes down when you sell and up when you buy, and the dashboard shows what is low, what you sold today and how your business is doing.',
-          'It keeps recording without internet and sends everything to your account when the connection returns. Customers who owe you, suppliers you owe and staff permissions are all built in. You can try it free for 14 days with no card, and keep using the free plan after that while you are small.',
+          'It keeps recording without internet and sends everything to your account when the connection returns. Customers who owe you, suppliers you owe and staff permissions are all built in. You can try Starter or Business free for 30 days with no card, and keep using the free plan after that while you are small.',
         ],
       },
     ],

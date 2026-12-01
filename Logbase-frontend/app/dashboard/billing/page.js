@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getBilling, removeSavedCard, setAutoRenew, startCheckout, verifyPayment } from '@/lib/api';
+import { getBilling, removeSavedCard, setAutoRenew, startCheckout, startFreeTrial, verifyPayment } from '@/lib/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import {
   PAYMENT_STATUS,
@@ -72,7 +72,7 @@ function BillingScreen() {
   const [lastReference, setLastReference] = useState('');
   const [renewChoice, setRenewChoice] = useState(null); // the "Renew automatically" box; null = not touched yet
   const [renewBusy, setRenewBusy] = useState(false);
-  const previewSet = useRef(false);
+  const periodSet = useRef(false);
   const [googleBusy, setGoogleBusy] = useState(false); // restoring or opening Google Play
   const handled = useRef(false);
 
@@ -85,10 +85,10 @@ function BillingScreen() {
     const fresh = await getBilling();
     setData(fresh);
     // a business that picked a yearly plan when signing up sees yearly prices first
-    const pick = fresh.subscription && fresh.subscription.preview;
-    if (pick && !previewSet.current) {
-      previewSet.current = true;
-      setPeriod(pick.interval === 'yearly' ? 'yearly' : 'monthly');
+    const first = fresh.subscription;
+    if (first && !periodSet.current) {
+      periodSet.current = true;
+      if (first.chosenPlan && first.interval === 'yearly') setPeriod('yearly');
     }
     return fresh;
   }, []);
@@ -191,6 +191,23 @@ function BillingScreen() {
     }
   }
 
+  // the free 30-day trial of a plan (once per business, no card)
+  async function tryFree(planKey) {
+    setError('');
+    setNotice(null);
+    setBuying(`trial:${planKey}`);
+    try {
+      const result = await startFreeTrial(planKey, period);
+      setNotice({ tone: 'good', text: result.message || 'Your free trial has started.' });
+      await load();
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('logbase:billing-changed'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBuying('');
+    }
+  }
+
   async function changeRenewal(action) {
     setError('');
     setNotice(null);
@@ -211,7 +228,6 @@ function BillingScreen() {
   if (loading) return <LoadingState label="Loading billing…" />;
 
   const sub = data && data.subscription;
-  const preview = sub && sub.preview; // picked a paid plan at sign-up and has not paid yet
   const noun = (sub && sub.orderNoun) || 'orders'; // what the orders are called: laundry orders or tailoring orders
   const renew = !android && data && data.autoRenew; // (the Android app has no card renewal: Google Play renews) missing on an older server: then there is simply no automatic renewal to show
   // the box starts ticked (with the wording next to the plans); once a card is saved it follows the saved setting
@@ -224,6 +240,8 @@ function BillingScreen() {
   const google = (data && data.google) || null;
   const canPay = android ? Boolean(google && google.configured && googleReady) : Boolean(data && data.configured);
   const googleManaged = android && Boolean(google && google.managed); // bought on Android and renewed by Google: changed in Google Play
+  const trialDays = (data && data.trialDays) || 30;
+  const canTrial = Boolean(data && data.trialEligible) && !googleManaged; // the free trial of a paid plan can still be started (once per business)
 
   return (
     <>
@@ -267,9 +285,9 @@ function BillingScreen() {
         </Notice>
       )}
 
-      {preview && (
+      {canTrial && (
         <Notice tone="good">
-          You picked the {preview.planName} plan when you signed up. Try LogBase with {sub.freeOrders ? `up to ${preview.orders} ${noun}` : `up to ${preview.units} units in stock`}, then pay for {preview.planName} below to keep going.
+          Try Starter or Business free for {trialDays} days, with everything that plan includes and no card needed. Tap “Start {trialDays}-day free trial” on the plan you want. You can do this once.
         </Notice>
       )}
 
@@ -279,7 +297,7 @@ function BillingScreen() {
         <section className={`${cardClass} mb-6 p-4 sm:p-5`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-gray-900">{preview ? preview.planName : sub.planName} plan</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{sub.planName} plan</h2>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.tone === 'good' ? 'bg-green-100 text-green-700' : status.tone === 'warn' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
                 {status.label}
               </span>
@@ -292,7 +310,7 @@ function BillingScreen() {
               sub.trialOrders ? (
                 <Meter label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} in your free trial`} used={sub.trialOrders.used} limit={sub.trialOrders.limit} />
               ) : (
-                sub.freeOrders && <Meter label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${preview ? 'in your test' : 'this month'}`} used={sub.freeOrders.used} limit={sub.freeOrders.limit} />
+                sub.freeOrders && <Meter label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} this month`} used={sub.freeOrders.used} limit={sub.freeOrders.limit} />
               )
             ) : (
               <Meter label="Units in stock" used={data.usage.stocks} limit={sub.limits.stocks} />
@@ -405,12 +423,12 @@ function BillingScreen() {
       <div className="mb-3 grid gap-4 md:grid-cols-3">
         {plans.map((plan) => {
           const index = PLAN_ORDER.indexOf(plan.key);
-          const isCurrent = preview ? preview.plan === plan.key : sub && sub.plan === plan.key; // while trying a plan out, the plan they picked is the highlighted one
+          const isCurrent = sub && sub.plan === plan.key; // during a free trial this is the plan being tried
           const paid = plan.key !== 'free';
           const blocked = paid && index < runningPaid; // a lower plan while a higher one is still running
           const saving = yearlySaving(plan);
           let label = `Choose ${plan.name}`;
-          if (preview && paid) label = `Pay for ${plan.name}`;
+          if (isCurrent && sub.state === 'trialing' && paid) label = `Pay for ${plan.name}`;
           else if (isCurrent && sub.state === 'active') label = `Renew ${plan.name}`;
           else if (sub && PLAN_ORDER.indexOf(sub.plan) < index && sub.state !== 'trialing') label = `Upgrade to ${plan.name}`;
           return (
@@ -421,7 +439,7 @@ function BillingScreen() {
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold text-gray-900">{plan.name}</h3>
-                {isCurrent && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{preview ? 'Your pick' : 'Your plan now'}</span>}
+                {isCurrent && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{sub.state === 'trialing' ? 'Free trial' : 'Your plan now'}</span>}
               </div>
               <p className="mt-1 text-sm text-gray-500">{plan.tagline}</p>
               <p className="mt-4 text-2xl font-semibold text-gray-900">
@@ -452,11 +470,21 @@ function BillingScreen() {
                     >
                       {buying === plan.key ? (android ? 'Opening Google Play…' : 'Taking you to Paystack…') : label}
                     </button>
+                    {canTrial && !blocked && (
+                      <button
+                        type="button"
+                        onClick={() => tryFree(plan.key)}
+                        disabled={Boolean(buying)}
+                        className="mt-2 w-full rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
+                      >
+                        {buying === `trial:${plan.key}` ? 'Starting…' : `Start ${trialDays}-day free trial`}
+                      </button>
+                    )}
                     {blocked && <p className="mt-2 text-xs text-gray-500">You can switch to this plan after your current plan ends.</p>}
                   </>
                 ) : (
                   <p className="rounded-lg bg-gray-50 px-3 py-2 text-center text-sm text-gray-500">
-                    {preview ? 'Free is chosen when you sign up' : isCurrent ? 'You are on this plan' : 'What you get after a plan ends'}
+                    {isCurrent ? 'You are on this plan' : 'What you get after a plan ends'}
                   </p>
                 )}
               </div>
