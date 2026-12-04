@@ -1,0 +1,370 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { createPolicy, listClaims, listPolicies, listRenewals, markPolicyReminded } from '@/lib/api';
+import { formatMoney } from '@/lib/format';
+import { POLICY_STATE, POLICY_TYPES, CLAIM_TONES, dayLabel, daysLeftText } from '@/lib/records';
+import { dayInput } from '@/lib/expenses';
+import PageHeader from '@/components/PageHeader';
+import CustomerPicker, { useCustomerPicker } from '@/components/CustomerPicker';
+import { Badge, ErrorBanner, Field, LoadingState, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
+import { notifySuccess } from '@/lib/feedback';
+
+const TABS = [
+  { key: 'renewals', label: 'Renewals' },
+  { key: 'all', label: 'All policies' },
+  { key: 'claims', label: 'Claims' },
+];
+
+// One year on from a day ("2026-10-05" -> "2027-10-04"), the usual length of a policy
+function oneYearAfter(day) {
+  if (!day) return '';
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export default function PoliciesPage() {
+  const [tab, setTab] = useState('renewals');
+  const [adding, setAdding] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  return (
+    <>
+      <PageHeader
+        title="Policies"
+        subtitle="Your clients' policies, the renewals that are due, their papers and claims. Reminders go out from your own WhatsApp, one tap each. Nothing is sent without you."
+        action={
+          <button type="button" onClick={() => setAdding((v) => !v)} className={primaryButtonClass}>
+            {adding ? 'Close' : '+ Add a policy'}
+          </button>
+        }
+      />
+      {adding && (
+        <AddPolicy
+          onSaved={() => {
+            setAdding(false);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
+      <div className="mb-4 flex gap-2 border-b border-gray-200" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'renewals' && <Renewals key={`r${reloadKey}`} />}
+      {tab === 'all' && <AllPolicies key={`a${reloadKey}`} />}
+      {tab === 'claims' && <Claims key={`c${reloadKey}`} />}
+    </>
+  );
+}
+
+function AddPolicy({ onSaved }) {
+  const picker = useCustomerPicker();
+  const [policyType, setPolicyType] = useState('');
+  const [policyNumber, setPolicyNumber] = useState('');
+  const [insurer, setInsurer] = useState('');
+  const [premium, setPremium] = useState('');
+  const [sumInsured, setSumInsured] = useState('');
+  const [startDate, setStartDate] = useState(() => dayInput());
+  const [endDate, setEndDate] = useState(() => oneYearAfter(dayInput()));
+  const [notes, setNotes] = useState('');
+  const [files, setFiles] = useState([]);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    const problem = picker.problem();
+    if (problem) return setError(problem);
+    if (!policyType.trim()) return setError('Say what kind of policy this is, for example Motor.');
+    if (!startDate || !endDate) return setError('Choose the start and end dates.');
+    if (endDate <= startDate) return setError('The end date must come after the start date.');
+    setSaving(true);
+    try {
+      const customer = await picker.resolve();
+      await createPolicy(
+        { customer: customer._id, policyType: policyType.trim(), policyNumber: policyNumber.trim(), insurer: insurer.trim(), premium, sumInsured, startDate, endDate, notes: notes.trim() },
+        files
+      );
+      notifySuccess('Policy saved', `${policyType.trim()} for ${customer.name}`);
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className={`${cardClass} mb-6 space-y-4 p-4 sm:p-5`} noValidate>
+      <h2 className="text-base font-semibold text-gray-900">Add a policy</h2>
+      <ErrorBanner message={error} />
+      <CustomerPicker picker={picker} title="Client" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Kind of policy">
+          <input list="policy-types" value={policyType} onChange={(e) => setPolicyType(e.target.value)} maxLength={60} className={inputClass} aria-label="Kind of policy" placeholder="e.g. Motor" />
+          <datalist id="policy-types">{POLICY_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
+        </Field>
+        <Field label="Policy number (optional)">
+          <input value={policyNumber} onChange={(e) => setPolicyNumber(e.target.value)} maxLength={60} className={inputClass} aria-label="Policy number" />
+        </Field>
+        <Field label="Insurer (optional)">
+          <input value={insurer} onChange={(e) => setInsurer(e.target.value)} maxLength={100} className={inputClass} aria-label="Insurer" />
+        </Field>
+        <Field label="Premium (₦, optional)">
+          <input type="number" inputMode="decimal" min="0" step="0.01" value={premium} onChange={(e) => setPremium(e.target.value)} className={inputClass} aria-label="Premium" />
+        </Field>
+        <Field label="Starts">
+          <input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setEndDate(oneYearAfter(e.target.value)); }} className={inputClass} aria-label="Start date" />
+        </Field>
+        <Field label="Ends">
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass} aria-label="End date" />
+        </Field>
+        <Field label="Sum insured (₦, optional)">
+          <input type="number" inputMode="decimal" min="0" step="0.01" value={sumInsured} onChange={(e) => setSumInsured(e.target.value)} className={inputClass} aria-label="Sum insured" />
+        </Field>
+        <Field label="Note (optional)">
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={inputClass} aria-label="Note" />
+        </Field>
+      </div>
+      <Field label="Policy papers (optional)" hint="Photos or PDFs, up to 5 files of 10 MB each. You can add more later.">
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 5))} className="block w-full text-sm text-gray-600" aria-label="Policy papers" />
+      </Field>
+      <button type="submit" disabled={saving} className={primaryButtonClass}>
+        {saving ? 'Saving…' : 'Save policy'}
+      </button>
+    </form>
+  );
+}
+
+function Renewals() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const latest = useRef(0);
+
+  const load = useCallback(async () => {
+    const ticket = ++latest.current;
+    try {
+      const result = await listRenewals(days);
+      if (ticket === latest.current) {
+        setData(result);
+        setError('');
+      }
+    } catch (err) {
+      if (ticket === latest.current) setError(err.message);
+    } finally {
+      if (ticket === latest.current) setLoading(false);
+    }
+  }, [days]);
+
+  useEffect(() => {
+    setLoading(true);
+    load();
+  }, [load]);
+
+  // The message opens in the person's own WhatsApp: they read it and press send. LogBase only notes that it was opened.
+  function remind(p) {
+    window.open(p.whatsappUrl, '_blank', 'noopener,noreferrer');
+    markPolicyReminded(p._id).then(load).catch(() => {});
+  }
+
+  const list = data ? data.renewals : [];
+
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-gray-600">
+          {data ? `${list.length} ${list.length === 1 ? 'policy' : 'policies'}` : ''}
+          {data && data.overdue > 0 ? ` · ${data.overdue} already ended and not renewed` : ''}
+        </p>
+        <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={`${inputClass} w-auto`} aria-label="Show renewals in the next">
+          <option value={7}>Next 7 days</option>
+          <option value={30}>Next 30 days</option>
+          <option value={60}>Next 60 days</option>
+          <option value={90}>Next 90 days</option>
+        </select>
+      </div>
+      <ErrorBanner message={error} />
+      {loading ? (
+        <LoadingState label="Loading renewals…" />
+      ) : list.length === 0 ? (
+        <div className={`${cardClass} p-8 text-center text-sm text-gray-500`}>No policies are due for renewal in this time.</div>
+      ) : (
+        <ul className={`${cardClass} divide-y divide-gray-100`}>
+          {list.map((p) => (
+            <li key={p._id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <Link href={`/dashboard/policies/${p._id}`} className="text-sm font-medium text-gray-900 hover:text-primary">
+                  {p.customer.name} · {p.policyType}
+                </Link>
+                <p className="text-xs text-gray-500">
+                  {[p.policyNumber, p.insurer].filter(Boolean).join(' · ') || 'No policy number'}
+                  {p.premium ? ` · ${formatMoney(p.premium)}` : ''}
+                </p>
+                <p className="text-xs text-gray-400">
+                  Ends {dayLabel(p.endDate)} ({daysLeftText(p.daysLeft)})
+                  {p.lastReminderAt ? ` · last reminded ${dayLabel(p.lastReminderAt)}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge tone={p.daysLeft < 0 ? 'red' : p.daysLeft <= 7 ? 'amber' : 'blue'}>{p.daysLeft < 0 ? 'Ended' : daysLeftText(p.daysLeft)}</Badge>
+                {p.hasPhone ? (
+                  <button type="button" onClick={() => remind(p)} className={secondaryButtonClass}>
+                    Remind on WhatsApp
+                  </button>
+                ) : (
+                  <span className="text-xs text-gray-400">No phone number</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function AllPolicies() {
+  const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const latest = useRef(0);
+
+  useEffect(() => {
+    const ticket = ++latest.current;
+    const params = new URLSearchParams();
+    if (status) params.set('status', status);
+    if (q.trim()) params.set('q', q.trim());
+    const timer = setTimeout(() => {
+      listPolicies(`?${params.toString()}`)
+        .then((result) => ticket === latest.current && (setData(result), setError('')))
+        .catch((err) => ticket === latest.current && setError(err.message))
+        .finally(() => ticket === latest.current && setLoading(false));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [status, q]);
+
+  const list = useMemo(() => (data ? data.policies : []), [data]);
+
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap gap-3">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search client, policy number, insurer" className={`${inputClass} max-w-xs`} aria-label="Search policies" />
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setLoading(true); }} className={`${inputClass} w-auto`} aria-label="Show">
+          <option value="">All</option>
+          <option value="active">Running</option>
+          <option value="due">Due within 30 days</option>
+          <option value="expired">Expired, not renewed</option>
+          <option value="renewed">Renewed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <ErrorBanner message={error} />
+      {loading ? (
+        <LoadingState label="Loading policies…" />
+      ) : list.length === 0 ? (
+        <div className={`${cardClass} p-8 text-center text-sm text-gray-500`}>No policies yet. Use “Add a policy” to start.</div>
+      ) : (
+        <ul className={`${cardClass} divide-y divide-gray-100`}>
+          {list.map((p) => {
+            const state = POLICY_STATE[p.state] || POLICY_STATE.active;
+            return (
+              <li key={p._id}>
+                <Link href={`/dashboard/policies/${p._id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900">{p.customer ? p.customer.name : 'Client'} · {p.policyType}</p>
+                    <p className="text-xs text-gray-500">
+                      {[p.policyNumber, p.insurer].filter(Boolean).join(' · ') || 'No policy number'} · {dayLabel(p.startDate)} to {dayLabel(p.endDate)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {p.premium > 0 && <span className="text-sm font-semibold text-gray-900">{formatMoney(p.premium)}</span>}
+                    <Badge tone={state.tone}>{state.label}</Badge>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Claims() {
+  const [status, setStatus] = useState('open');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    listClaims(`?status=${status}`)
+      .then((result) => !cancelled && (setData(result), setError('')))
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
+
+  const list = data ? data.claims : [];
+
+  return (
+    <>
+      <div className="mb-3">
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputClass} w-auto`} aria-label="Show claims">
+          <option value="open">Open claims</option>
+          <option value="">All claims</option>
+          {(data ? data.statuses : []).map((s) => (
+            <option key={s.key} value={s.key}>{s.label}</option>
+          ))}
+        </select>
+      </div>
+      <ErrorBanner message={error} />
+      {loading ? (
+        <LoadingState label="Loading claims…" />
+      ) : list.length === 0 ? (
+        <div className={`${cardClass} p-8 text-center text-sm text-gray-500`}>No claims here. Open a policy to record a claim on it.</div>
+      ) : (
+        <ul className={`${cardClass} divide-y divide-gray-100`}>
+          {list.map((c) => (
+            <li key={c._id}>
+              <Link href={`/dashboard/policies/${c.policy ? c.policy._id : ''}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-900">{c.customer ? c.customer.name : 'Client'} · {c.policy ? c.policy.policyType : 'Policy'}</p>
+                  <p className="text-xs text-gray-500">
+                    {c.claimNumber ? `${c.claimNumber} · ` : ''}happened {dayLabel(c.incidentDate)}{c.description ? ` · ${c.description.slice(0, 70)}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-gray-900">{formatMoney(c.claimedAmount)}</span>
+                  <Badge tone={CLAIM_TONES[c.status] || 'gray'}>{c.statusLabel}</Badge>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

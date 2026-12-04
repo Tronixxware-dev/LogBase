@@ -1254,3 +1254,175 @@ function localDay() {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Tax & cash records (administrator only)                            */
+/* ------------------------------------------------------------------ */
+
+// query: ?from=2026-10-01&to=2026-10-31
+export function getTaxSummary(query = '') {
+  return apiRequest(`/tax/summary${query}`, { auth: true });
+}
+
+// what the records expect in the till for a day ("2026-10-05"), and the count if one was made
+export function getCashClose(date = '') {
+  return apiRequest(`/tax/cash-close${date ? `?date=${encodeURIComponent(date)}` : ''}`, { auth: true });
+}
+
+// payload: { date?, countedCash, note? }
+export function saveCashClose(payload) {
+  return apiRequest('/tax/cash-close', { method: 'POST', body: payload, auth: true });
+}
+
+export function listCashCloses(limit = 30) {
+  return apiRequest(`/tax/cash-closes?limit=${limit}`, { auth: true });
+}
+
+// Downloads the records summary (a CSV file the person can open in Excel). query: ?from=&to=
+export async function downloadTaxExport(query = '') {
+  const res = await send(`${API_URL}/tax/export${query}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) {
+    if (res.status === 401) handleUnauthorized();
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || 'Could not download the file');
+  }
+  const blob = await res.blob();
+  const match = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '');
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? match[1] : 'logbase-records.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ------------------------------------------------------------------ */
+/* Insurance: policies, renewals and claims                           */
+/* ------------------------------------------------------------------ */
+
+// Sends text fields and files together (apiRequest only sends JSON).
+async function sendForm(path, method, fields = {}, files = []) {
+  const formData = new FormData();
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') formData.append(key, String(value));
+  });
+  files.forEach((file) => formData.append('files', file));
+  const headers = { Authorization: `Bearer ${getToken()}` };
+  const shopId = getActiveShopId();
+  if (shopId) headers['X-Shop-Id'] = shopId;
+  const res = await send(`${API_URL}${path}`, { method, headers, body: formData });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) handleUnauthorized();
+    throw new Error(data.message || 'Something went wrong');
+  }
+  return data;
+}
+
+// query: ?status=active|due|expired|renewed|cancelled&customer=&q=
+export function listPolicies(query = '') {
+  return apiRequest(`/policies${query}`, { auth: true });
+}
+
+// policies that end in the next `days` days (or ended in the last 60 and were not renewed), each with a WhatsApp message ready
+export function listRenewals(days = 30) {
+  return apiRequest(`/policies/renewals?days=${days}`, { auth: true });
+}
+
+export function getPolicy(id) {
+  return apiRequest(`/policies/${id}`, { auth: true });
+}
+
+// fields: { customer, policyType, policyNumber?, insurer?, premium?, sumInsured?, startDate, endDate, notes? }, files: File[]
+export function createPolicy(fields, files = []) {
+  return sendForm('/policies', 'POST', fields, files);
+}
+
+export function updatePolicy(id, payload) {
+  return apiRequest(`/policies/${id}`, { method: 'PUT', body: payload, auth: true });
+}
+
+export function cancelPolicy(id) {
+  return apiRequest(`/policies/${id}/cancel`, { method: 'POST', auth: true });
+}
+
+// payload: { endDate, startDate?, premium?, policyNumber? }
+export function renewPolicy(id, payload) {
+  return apiRequest(`/policies/${id}/renew`, { method: 'POST', body: payload, auth: true });
+}
+
+// the person opened the WhatsApp message: LogBase only notes it (nothing is sent by LogBase)
+export function markPolicyReminded(id) {
+  return apiRequest(`/policies/${id}/reminded`, { method: 'POST', auth: true });
+}
+
+export function addPolicyDocuments(id, files) {
+  return sendForm(`/policies/${id}/documents`, 'POST', {}, files);
+}
+
+export function removePolicyDocument(id, docId) {
+  return apiRequest(`/policies/${id}/documents/${docId}`, { method: 'DELETE', auth: true });
+}
+
+// query: ?status=open|reported|...&policy=&customer=
+export function listClaims(query = '') {
+  return apiRequest(`/claims${query}`, { auth: true });
+}
+
+// fields: { policy, incidentDate, description?, claimedAmount?, claimNumber? }, files: File[]
+export function createClaim(fields, files = []) {
+  return sendForm('/claims', 'POST', fields, files);
+}
+
+// payload: { status?, note?, settledAmount?, claimedAmount?, claimNumber?, description? }
+export function updateClaim(id, payload) {
+  return apiRequest(`/claims/${id}`, { method: 'PUT', body: payload, auth: true });
+}
+
+export function addClaimDocuments(id, files) {
+  return sendForm(`/claims/${id}/documents`, 'POST', {}, files);
+}
+
+export function removeClaimDocument(id, docId) {
+  return apiRequest(`/claims/${id}/documents/${docId}`, { method: 'DELETE', auth: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* Business Record Report (administrator only) and its shared link    */
+/* ------------------------------------------------------------------ */
+
+// query: ?from=2025-10-16&to=2026-10-15&includeTaxId=true
+export function previewReport(query = '') {
+  return apiRequest(`/report/preview${query}`, { auth: true });
+}
+
+export function listReportShares() {
+  return apiRequest('/report/shares', { auth: true });
+}
+
+// payload: { recipientName, purpose?, from?, to?, days?, includeTaxId?, consent: true }. The answer holds the link's token once.
+export function createReportShare(payload) {
+  return apiRequest('/report/shares', { method: 'POST', body: payload, auth: true });
+}
+
+export function getReportShare(id) {
+  return apiRequest(`/report/shares/${id}`, { auth: true });
+}
+
+export function revokeReportShare(id) {
+  return apiRequest(`/report/shares/${id}/revoke`, { method: 'POST', auth: true });
+}
+
+// Opened by the person who got the link: no sign-in.
+export async function getSharedReport(token) {
+  const res = await send(`${API_URL}/public/report/${encodeURIComponent(token)}`, { cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || 'This link is not available');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}

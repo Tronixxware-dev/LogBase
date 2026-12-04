@@ -14,12 +14,13 @@ export const DEFAULT_BUSINESS_TYPE = 'phone_shop';
 
 // What each type gets. A menu item or button that names a feature is shown only to the types that have it.
 const FEATURES = {
-  phone_shop: ['overview', 'sales', 'swaps', 'repairs', 'products', 'imei', 'deliveries'],
-  retail: ['overview', 'sales', 'products', 'deliveries'],
+  // 'report' = the Business Record Report (for the administrator, needs recorded sales). The Tax & cash page is parked in app/dashboard/_tax, not routed.
+  phone_shop: ['overview', 'sales', 'swaps', 'repairs', 'products', 'imei', 'deliveries', 'report'],
+  retail: ['overview', 'sales', 'products', 'deliveries', 'report'],
   laundromat: ['laundry', 'collections'],
   repair: ['repairs', 'products', 'collections'],
   // a tailor also sells ready-made clothes and fabric (sales and products)
-  tailor: ['tailor', 'sales', 'products', 'collections'],
+  tailor: ['tailor', 'sales', 'products', 'collections', 'report'],
 };
 
 // The first page a type opens on (the Overview shows sales, which a laundromat or a workshop does not have).

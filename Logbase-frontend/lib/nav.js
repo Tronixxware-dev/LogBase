@@ -87,6 +87,8 @@ export const topLinks = [
   { href: '/dashboard/collections', label: 'All orders', icon: 'list', feature: 'collections', perms: SALES_PERMS, searchOnly: true },
   { href: '/dashboard/customers', label: 'Customers', icon: 'customers', perms: ['viewCustomers', 'manageCustomers', 'addCustomers'] },
   { href: '/dashboard/expenses', label: 'Expenses', icon: 'expenses', ownerOnly: true },
+  // one page showing how the business trades, shared with a bank only by the owner's link
+  { href: '/dashboard/report', label: 'Business report', icon: 'note', ownerOnly: true, feature: 'report' },
   { href: '/dashboard/activity', label: 'Activity', icon: 'activity', ownerOnly: true },
 ];
 

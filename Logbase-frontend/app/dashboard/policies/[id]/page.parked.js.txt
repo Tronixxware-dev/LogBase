@@ -1,0 +1,384 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
+import {
+  addClaimDocuments,
+  addPolicyDocuments,
+  cancelPolicy,
+  createClaim,
+  getPolicy,
+  removeClaimDocument,
+  removePolicyDocument,
+  renewPolicy,
+  updateClaim,
+} from '@/lib/api';
+import { formatMoney } from '@/lib/format';
+import { dayInput } from '@/lib/expenses';
+import { CLAIM_TONES, POLICY_STATE, dayLabel, daysLeftText } from '@/lib/records';
+import PageHeader from '@/components/PageHeader';
+import { Badge, ErrorBanner, Field, LoadingState, cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
+import { notifySuccess } from '@/lib/feedback';
+
+const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
+
+function oneYearAfter(day) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export default function PolicyPage() {
+  const { id } = useParams();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [renewing, setRenewing] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const latest = useRef(0);
+
+  const load = useCallback(async () => {
+    const ticket = ++latest.current;
+    try {
+      const result = await getPolicy(id);
+      if (ticket === latest.current) {
+        setData(result);
+        setError('');
+      }
+    } catch (err) {
+      if (ticket === latest.current) setError(err.message);
+    } finally {
+      if (ticket === latest.current) setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(label, fn) {
+    setError('');
+    setBusy(label);
+    try {
+      await fn();
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  if (loading) return <LoadingState label="Loading policy…" />;
+  if (!data) {
+    return (
+      <>
+        <PageHeader title="Policy" backHref="/dashboard/policies" backLabel="All policies" />
+        <ErrorBanner message={error || 'Policy not found'} />
+      </>
+    );
+  }
+
+  const { policy: p, claims } = data;
+  const state = POLICY_STATE[p.state] || POLICY_STATE.active;
+  const canRenew = p.status === 'active';
+
+  return (
+    <>
+      <PageHeader
+        title={`${p.customer ? p.customer.name : 'Client'} · ${p.policyType}`}
+        subtitle={[p.policyNumber, p.insurer].filter(Boolean).join(' · ') || 'No policy number yet'}
+        backHref="/dashboard/policies"
+        backLabel="All policies"
+        action={<Badge tone={state.tone}>{state.label}</Badge>}
+      />
+      <ErrorBanner message={error} />
+
+      <section className={`${cardClass} mb-5 p-4 sm:p-5`}>
+        <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div><dt className="text-gray-500">Starts</dt><dd className="font-medium text-gray-900">{dayLabel(p.startDate)}</dd></div>
+          <div><dt className="text-gray-500">Ends</dt><dd className="font-medium text-gray-900">{dayLabel(p.endDate)} {p.status === 'active' ? `(${daysLeftText(p.daysLeft)})` : ''}</dd></div>
+          <div><dt className="text-gray-500">Premium</dt><dd className="font-medium text-gray-900">{p.premium ? formatMoney(p.premium) : '—'}</dd></div>
+          <div><dt className="text-gray-500">Sum insured</dt><dd className="font-medium text-gray-900">{p.sumInsured ? formatMoney(p.sumInsured) : '—'}</dd></div>
+          {p.customer && p.customer.phone && <div><dt className="text-gray-500">Phone</dt><dd className="font-medium text-gray-900">{p.customer.phone}</dd></div>}
+          {p.reminders > 0 && <div><dt className="text-gray-500">Reminders opened</dt><dd className="font-medium text-gray-900">{p.reminders} (last {dayLabel(p.lastReminderAt)})</dd></div>}
+        </dl>
+        {p.notes && <p className="mt-3 text-sm text-gray-600">{p.notes}</p>}
+        {canRenew && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setRenewing((v) => !v)} className={primaryButtonClass}>Renew this policy</button>
+            <button
+              type="button"
+              disabled={busy === 'cancel'}
+              onClick={() => window.confirm('Cancel this policy? It will leave the renewals list.') && run('cancel', () => cancelPolicy(id))}
+              className={secondaryButtonClass}
+            >
+              Cancel policy
+            </button>
+          </div>
+        )}
+        {renewing && canRenew && (
+          <RenewForm
+            policy={p}
+            onDone={() => {
+              setRenewing(false);
+              notifySuccess('Policy renewed', p.policyType);
+              load();
+            }}
+            setError={setError}
+          />
+        )}
+      </section>
+
+      <Papers
+        title="Policy papers"
+        documents={p.documents}
+        busy={busy === 'docs'}
+        onAdd={(files) => run('docs', () => addPolicyDocuments(id, files))}
+        onRemove={(docId) => window.confirm('Remove this file?') && run('docs', () => removePolicyDocument(id, docId))}
+      />
+
+      <section className="mt-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-gray-900">Claims</h2>
+          <button type="button" onClick={() => setClaiming((v) => !v)} className={secondaryButtonClass}>{claiming ? 'Close' : '+ Record a claim'}</button>
+        </div>
+        {claiming && (
+          <ClaimForm
+            policyId={id}
+            onDone={() => {
+              setClaiming(false);
+              notifySuccess('Claim recorded', p.policyType);
+              load();
+            }}
+            setError={setError}
+          />
+        )}
+        {claims.length === 0 ? (
+          <div className={`${cardClass} p-6 text-center text-sm text-gray-500`}>No claims on this policy.</div>
+        ) : (
+          <ul className="space-y-3">
+            {claims.map((c) => (
+              <ClaimCard key={c._id} claim={c} reload={load} setError={setError} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+function RenewForm({ policy, onDone, setError }) {
+  const start = dayInput(new Date(new Date(policy.endDate).getTime() + 24 * 3600 * 1000));
+  const [startDate, setStartDate] = useState(start);
+  const [endDate, setEndDate] = useState(oneYearAfter(start));
+  const [premium, setPremium] = useState(policy.premium ? String(policy.premium) : '');
+  const [policyNumber, setPolicyNumber] = useState(policy.policyNumber || '');
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    setSaving(true);
+    try {
+      await renewPolicy(policy._id, { startDate, endDate, premium: premium === '' ? undefined : Number(premium), policyNumber });
+      onDone();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2" noValidate>
+      <Field label="New period starts"><input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setEndDate(oneYearAfter(e.target.value)); }} className={inputClass} aria-label="New start date" /></Field>
+      <Field label="New period ends"><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputClass} aria-label="New end date" /></Field>
+      <Field label="Premium (₦)"><input type="number" min="0" step="0.01" value={premium} onChange={(e) => setPremium(e.target.value)} className={inputClass} aria-label="Premium" /></Field>
+      <Field label="Policy number"><input value={policyNumber} onChange={(e) => setPolicyNumber(e.target.value)} maxLength={60} className={inputClass} aria-label="Policy number" /></Field>
+      <div className="sm:col-span-2"><button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Renewing…' : 'Confirm the renewal'}</button></div>
+    </form>
+  );
+}
+
+function Papers({ title, documents, busy, onAdd, onRemove }) {
+  const input = useRef(null);
+  return (
+    <section className={`${cardClass} p-4 sm:p-5`}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+        <label className={`${secondaryButtonClass} cursor-pointer`}>
+          {busy ? 'Uploading…' : '+ Attach files'}
+          <input
+            ref={input}
+            type="file"
+            multiple
+            accept={ACCEPT}
+            disabled={busy}
+            className="sr-only"
+            aria-label={`Attach files to ${title}`}
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []).slice(0, 5);
+              if (input.current) input.current.value = '';
+              if (files.length) onAdd(files);
+            }}
+          />
+        </label>
+      </div>
+      {documents.length === 0 ? (
+        <p className="text-sm text-gray-500">No files yet. Attach the policy schedule, a photo of the certificate, or an ID.</p>
+      ) : (
+        <ul className="divide-y divide-gray-100 text-sm">
+          {documents.map((d) => (
+            <li key={d._id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <a href={d.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium text-primary hover:underline">
+                {d.isPdf ? 'PDF · ' : 'Photo · '}{d.name}
+              </a>
+              <span className="flex items-center gap-3 text-xs text-gray-400">
+                {dayLabel(d.uploadedAt)}{d.uploadedByName ? ` · ${d.uploadedByName}` : ''}
+                <button type="button" onClick={() => onRemove(d._id)} className="rounded-md border border-gray-200 px-2 py-1 text-gray-500 hover:border-red-300 hover:text-red-600">Remove</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ClaimForm({ policyId, onDone, setError }) {
+  const [incidentDate, setIncidentDate] = useState(() => dayInput());
+  const [claimedAmount, setClaimedAmount] = useState('');
+  const [claimNumber, setClaimNumber] = useState('');
+  const [description, setDescription] = useState('');
+  const [files, setFiles] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    if (!incidentDate) return setError('Choose the date it happened.');
+    setSaving(true);
+    try {
+      await createClaim({ policy: policyId, incidentDate, claimedAmount, claimNumber: claimNumber.trim(), description: description.trim() }, files);
+      onDone();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className={`${cardClass} mb-4 grid gap-3 p-4 sm:grid-cols-2 sm:p-5`} noValidate>
+      <Field label="Date it happened"><input type="date" max={dayInput()} value={incidentDate} onChange={(e) => setIncidentDate(e.target.value)} className={inputClass} aria-label="Date it happened" /></Field>
+      <Field label="Amount claimed (₦)"><input type="number" min="0" step="0.01" value={claimedAmount} onChange={(e) => setClaimedAmount(e.target.value)} className={inputClass} aria-label="Amount claimed" /></Field>
+      <Field label="Claim number (optional)"><input value={claimNumber} onChange={(e) => setClaimNumber(e.target.value)} maxLength={60} className={inputClass} aria-label="Claim number" /></Field>
+      <Field label="Papers (optional)"><input type="file" multiple accept={ACCEPT} onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 5))} className="block w-full text-sm text-gray-600" aria-label="Claim papers" /></Field>
+      <div className="sm:col-span-2"><Field label="What happened"><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={3} className={inputClass} aria-label="What happened" /></Field></div>
+      <div className="sm:col-span-2"><button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving…' : 'Save claim'}</button></div>
+    </form>
+  );
+}
+
+const STATUS_CHOICES = [
+  ['reported', 'Reported'],
+  ['submitted', 'Sent to the insurer'],
+  ['in_review', 'Being reviewed'],
+  ['approved', 'Approved'],
+  ['paid', 'Paid'],
+  ['rejected', 'Rejected'],
+  ['closed', 'Closed'],
+];
+
+function ClaimCard({ claim: c, reload, setError }) {
+  const [status, setStatus] = useState(c.status);
+  const [note, setNote] = useState('');
+  const [settled, setSettled] = useState(c.settledAmount ? String(c.settledAmount) : '');
+  const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
+  const input = useRef(null);
+
+  async function save() {
+    setError('');
+    setSaving(true);
+    try {
+      await updateClaim(c._id, { status, note: note.trim(), settledAmount: settled === '' ? undefined : Number(settled) });
+      setNote('');
+      await reload();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function attach(files) {
+    setError('');
+    try {
+      await addClaimDocuments(c._id, files);
+      await reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function remove(docId) {
+    if (!window.confirm('Remove this file?')) return;
+    try {
+      await removeClaimDocument(c._id, docId);
+      await reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <li className={`${cardClass} p-4`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium text-gray-900">{formatMoney(c.claimedAmount)} claimed{c.claimNumber ? ` · ${c.claimNumber}` : ''}</p>
+          <p className="text-xs text-gray-500">Happened {dayLabel(c.incidentDate)} · recorded by {c.createdByName || 'staff'}</p>
+          {c.description && <p className="mt-1 text-sm text-gray-600">{c.description}</p>}
+        </div>
+        <Badge tone={CLAIM_TONES[c.status] || 'gray'}>{c.statusLabel}</Badge>
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr_auto_auto]">
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={inputClass} aria-label="Claim status">
+          {STATUS_CHOICES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Note on this step (optional)" className={inputClass} aria-label="Note" />
+        <input type="number" min="0" step="0.01" value={settled} onChange={(e) => setSettled(e.target.value)} placeholder="Paid out ₦" className={`${inputClass} sm:w-32`} aria-label="Amount paid out" />
+        <button type="button" onClick={save} disabled={saving} className={primaryButtonClass}>{saving ? 'Saving…' : 'Update'}</button>
+      </div>
+      <button type="button" onClick={() => setOpen((v) => !v)} className="mt-3 text-xs font-medium text-primary hover:underline">
+        {open ? 'Hide history and files' : `History (${c.history.length}) and files (${c.documents.length})`}
+      </button>
+      {open && (
+        <div className="mt-2 space-y-3 text-sm">
+          <ul className="space-y-1 text-gray-600">
+            {c.history.map((h, i) => (
+              <li key={i}>
+                <span className="font-medium text-gray-800">{dayLabel(h.at)}</span> · {h.status ? h.status.replace('_', ' ') : ''}{h.note ? ` · ${h.note}` : ''}{h.byName ? ` · ${h.byName}` : ''}
+              </li>
+            ))}
+          </ul>
+          <ul className="space-y-1">
+            {c.documents.map((d) => (
+              <li key={d._id} className="flex items-center justify-between gap-2">
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-primary hover:underline">{d.isPdf ? 'PDF · ' : 'Photo · '}{d.name}</a>
+                <button type="button" onClick={() => remove(d._id)} className="rounded-md border border-gray-200 px-2 py-1 text-xs text-gray-500 hover:border-red-300 hover:text-red-600">Remove</button>
+              </li>
+            ))}
+          </ul>
+          <label className={`${secondaryButtonClass} cursor-pointer`}>
+            + Attach files
+            <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label="Attach files to the claim" onChange={(e) => { const files = Array.from(e.target.files || []).slice(0, 5); if (input.current) input.current.value = ''; if (files.length) attach(files); }} />
+          </label>
+        </div>
+      )}
+    </li>
+  );
+}
