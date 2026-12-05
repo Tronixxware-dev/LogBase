@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/Icons';
 import { BrandMark } from '@/components/Navbar';
 import { ThemeIconButton } from '@/components/ThemeToggle';
+import { useNativeApp } from '@/lib/nativeApp';
 
 const FEATURES = [
   { icon: 'wifiOff', title: 'Keeps selling offline', text: 'Record sales with no signal. They send themselves when you are back online.' },
@@ -50,6 +51,7 @@ function PreviewCards() {
 
 // The whole page around the sign-in forms: a brand panel on the left (large screens) and the form on the right.
 export default function AuthShell({ title, subtitle, children, footer }) {
+  const inApp = useNativeApp(); // inside the store apps there is no link out to the website
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* brand panel */}
@@ -106,10 +108,12 @@ export default function AuthShell({ title, subtitle, children, footer }) {
             <span className="text-lg font-semibold tracking-tight text-gray-900">LogBase</span>
           </Link>
           <div className="flex items-center gap-3">
-            {/* people who use LogBase land on this page, so the website needs a way in */}
-            <Link href="/" className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900">
-              Visit website
-            </Link>
+            {/* people who use LogBase land on this page, so the website needs a way in (not inside the store apps) */}
+            {!inApp && (
+              <Link href="/" className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900">
+                Visit website
+              </Link>
+            )}
             <ThemeIconButton />
           </div>
         </div>
