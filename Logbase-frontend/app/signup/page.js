@@ -85,7 +85,7 @@ export default function SignupPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const inApp = useNativeApp(); // the store apps do not create accounts (see below)
+  const inApp = useNativeApp(); // inside the store apps, sign-up skips the plans (see shownStep below)
   const [step, setStep] = useState('plan'); // 'plan' first, then 'details'
   const [plan, setPlan] = useState('free');
   const [interval, setInterval] = useState('monthly');
@@ -122,7 +122,7 @@ export default function SignupPage() {
     setError('');
     setLoading(true);
     try {
-      const data = await registerBusiness({ ...form, plan, interval });
+      const data = await registerBusiness({ ...form, plan: inApp ? 'free' : plan, interval });
       setToken(data.token);
       router.push('/dashboard');
     } catch (err) {
@@ -132,29 +132,14 @@ export default function SignupPage() {
     }
   }
 
-  // Like Netflix, the store apps do not create accounts: people sign up on the website, then log in here.
-  if (inApp) {
-    return (
-      <AuthShell
-        title="Create your account on the website"
-        subtitle="New LogBase accounts are created at mylogbase.com. Once your account is ready, log in here."
-        footer={
-          <a href="/login" className="font-medium text-primary hover:underline">
-            Back to log in
-          </a>
-        }
-      >
-        <a href="/login" className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-3 text-sm font-medium text-white transition hover:bg-primary-dark">
-          Log in
-        </a>
-      </AuthShell>
-    );
-  }
+  // Inside the store apps people create their account right here (no plans or prices are shown there): they get the Free plan,
+  // and any paid plan is arranged later on the website.
+  const shownStep = inApp ? 'details' : step;
 
   return (
     <AuthShell
-      title={step === 'plan' ? 'Choose your plan' : 'Create your LogBase account'}
-      subtitle={step === 'plan' ? 'Pick a plan to get started. You can change it later on the Billing page.' : "Set up your business — you'll be signed in as the administrator."}
+      title={shownStep === 'plan' ? 'Choose your plan' : 'Create your LogBase account'}
+      subtitle={shownStep === 'plan' ? 'Pick a plan to get started. You can change it later on the Billing page.' : "Set up your business — you'll be signed in as the administrator."}
       footer={
         <>
           Already have an account?{' '}
@@ -166,10 +151,11 @@ export default function SignupPage() {
     >
       <AuthError>{error}</AuthError>
 
-      {step === 'plan' && <PlanStep plan={plan} interval={interval} onPlan={setPlan} onInterval={setInterval} onNext={() => setStep('details')} />}
+      {shownStep === 'plan' && <PlanStep plan={plan} interval={interval} onPlan={setPlan} onInterval={setInterval} onNext={() => setStep('details')} />}
 
-      {step === 'details' && (
+      {shownStep === 'details' && (
       <form onSubmit={handleSubmit} className="space-y-4">
+        {!inApp && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
           <span className="text-gray-700">
             <span className="font-medium">{picked.name} plan</span>
@@ -179,6 +165,7 @@ export default function SignupPage() {
             Change
           </button>
         </div>
+        )}
 
         {/* the kind of business decides the menus and pages you get */}
         <fieldset>
