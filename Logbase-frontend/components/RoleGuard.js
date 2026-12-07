@@ -52,6 +52,7 @@ const RULES = [
   // a worker's account (what they earned and were paid) is for the owner only: no rule
   // the laundry register; the list of clothing items and prices is for the owner only (no rule = owner only)
   [/^\/dashboard\/laundry\/items\/?$/, []],
+  [/^\/dashboard\/laundry\/worked(\/.*)?$/, []],
   [/^\/dashboard\/laundry\/new\/?$/, ['recordSales']],
   [/^\/dashboard\/laundry(\/.*)?$/, ['recordSales', 'viewAllSales', 'viewInsights']],
   // a sale and its receipt

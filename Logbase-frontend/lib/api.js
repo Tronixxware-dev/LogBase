@@ -957,6 +957,16 @@ export function getLaundryOverview() {
   return apiRequest('/laundry/overview', { auth: true });
 }
 
+// Every clothing item and the pieces worked on (range: today, week, month or all). Owner only.
+export function getLaundryWorked(range) {
+  return apiRequest(`/laundry/worked?range=${encodeURIComponent(range || 'month')}`, { auth: true });
+}
+
+// One clothing item opened up: every piece of it worked on, with all the details
+export function getLaundryWorkedItem(key, range) {
+  return apiRequest(`/laundry/worked/${encodeURIComponent(key)}?range=${encodeURIComponent(range || 'month')}`, { auth: true });
+}
+
 export function addLaundryPayment(id, payload) {
   return apiRequest(`/laundry/${id}/payments`, { method: 'POST', body: payload, auth: true });
 }

@@ -12,7 +12,22 @@ export default function StoreSwitcher() {
   const { user } = useUser();
   const { shops, active, multiple, switchTo } = useShops();
   const [open, setOpen] = useState(false);
+  // where the list sits, worked out each time it opens so it never runs off the edge of a small screen
+  const [place, setPlace] = useState(null);
   const box = useRef(null);
+
+  const toggle = () => {
+    if (!open && box.current) {
+      const r = box.current.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const gap = 12;
+      const width = Math.min(256, vw - gap * 2);
+      // line the list up with the right edge of the button, then pull it back inside the screen
+      const left = Math.max(gap, Math.min(r.right - width, vw - width - gap));
+      setPlace({ left: left - r.left, width });
+    }
+    setOpen((v) => !v);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -20,11 +35,16 @@ export default function StoreSwitcher() {
       if (box.current && !box.current.contains(e.target)) setOpen(false);
     };
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    const onResize = () => setOpen(false);
     document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
@@ -34,7 +54,7 @@ export default function StoreSwitcher() {
     <div className="relative min-w-0" ref={box}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Store: ${active.name}. Change store`}
@@ -49,7 +69,8 @@ export default function StoreSwitcher() {
         <ul
           role="listbox"
           aria-label="Choose a store"
-          className="animate-pop-in absolute right-0 z-50 mt-2 max-h-72 w-64 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg"
+          style={place ? { left: place.left, width: place.width } : undefined}
+          className="animate-pop-in absolute z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg"
         >
           {shops.map((s) => {
             const selected = s._id === active._id;

@@ -6,7 +6,7 @@ import { useShops } from '@/lib/shops';
 import { forShop } from '@/lib/shopStorage';
 import { listProducts, listSales, listPurchases, listReturns, listStockAdjustments, listExpenses, listSuppliers } from '@/lib/api';
 import { useUser } from '@/components/UserProvider';
-import { formatMoney, formatLongDate, formatTime, greetingFor } from '@/lib/format';
+import { formatMoney, greetingFor } from '@/lib/format';
 import { buildAnalytics, STOCK_STATUS } from '@/lib/analytics';
 import { categoryLabel, periodQuery } from '@/lib/expenses';
 import { suppliersOwed, totalOwed } from '@/lib/payables';
@@ -230,7 +230,10 @@ function OwnerOverview() {
 
   return (
     <>
-      <section className="brand-gradient relative mb-6 overflow-hidden rounded-3xl px-6 py-7 text-white shadow-lg sm:px-8 sm:py-8">
+      <p className="-mt-6 mb-1.5 text-right text-xs font-medium text-gray-500 sm:-mt-8 sm:text-sm md:hidden">
+        <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {new Date(now).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+      </p>
+      <section className="brand-gradient relative mb-4 overflow-hidden rounded-3xl px-6 pb-6 pt-4 text-white shadow-lg sm:mb-5 sm:px-8 sm:pb-7 sm:pt-5">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.14]"
           style={{
@@ -244,12 +247,11 @@ function OwnerOverview() {
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-emerald-300/20 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <span className="absolute right-0 top-0 hidden text-sm font-medium text-teal-50/85 md:block">
+            <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {new Date(now).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+          </span>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-teal-50/85 sm:text-sm">
-              <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {formatLongDate(now)} · <span className="tabular">{formatTime(now)}</span>
-            </p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight sm:mt-1.5 sm:text-3xl">{`Welcome back, ${user.name}`}</h1>
-            <p className="mt-1 text-xs text-teal-50/85 sm:mt-1.5 sm:text-sm">Here&apos;s what&apos;s happening with your business.</p>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">{`Welcome back, ${user.name}`}</h1>
           </div>
           <div className="flex flex-wrap gap-2.5">
             {can('recordSales') && (
@@ -276,6 +278,7 @@ function OwnerOverview() {
         </div>
       </section>
 
+      <p className="mb-3 text-sm font-medium text-gray-500">Here&apos;s what&apos;s happening with your business.</p>
       <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           href={productsHref}

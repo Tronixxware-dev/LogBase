@@ -2,11 +2,19 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useUser } from '@/components/UserProvider';
 
-// "Overview | Orders | Deliveries": the three views of the laundry register, shown at the top of each of them.
+// "Overview | Orders | Deliveries | Items": the views of the laundry register, shown at the top of each of them (Items is for the owner).
 export default function LaundryTabs() {
   const pathname = usePathname();
-  const current = pathname.startsWith('/dashboard/laundry/overview') ? 'overview' : pathname.startsWith('/dashboard/laundry/deliveries') ? 'deliveries' : 'orders';
+  const { isOwner } = useUser();
+  const current = pathname.startsWith('/dashboard/laundry/overview')
+    ? 'overview'
+    : pathname.startsWith('/dashboard/laundry/deliveries')
+      ? 'deliveries'
+      : pathname.startsWith('/dashboard/laundry/worked')
+        ? 'worked'
+        : 'orders';
 
   const tab = (href, label, key) => {
     const active = current === key;
@@ -28,6 +36,7 @@ export default function LaundryTabs() {
       {tab('/dashboard/laundry/overview', 'Overview', 'overview')}
       {tab('/dashboard/laundry', 'Orders', 'orders')}
       {tab('/dashboard/laundry/deliveries', 'Deliveries', 'deliveries')}
+      {isOwner && tab('/dashboard/laundry/worked', 'Items', 'worked')}
     </nav>
   );
 }

@@ -28,6 +28,12 @@ const KIND_STYLE = {
 };
 const KIND_LABEL = { overdue: 'Overdue', waiting: 'Waiting', delivery: 'On the road' };
 
+const WORK_RANGES = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'Last 7 days' },
+  { key: 'month', label: 'Last 30 days' },
+];
+
 // The first page of a laundromat: today at a glance, how the last 30 days went, and what needs a person right now.
 export default function LaundryOverviewPage() {
   const { can, isOwner, user } = useUser();
@@ -35,6 +41,7 @@ export default function LaundryOverviewPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [workRange, setWorkRange] = useState('today');
 
   useEffect(() => {
     getLaundryOverview()
@@ -100,6 +107,49 @@ export default function LaundryOverviewPage() {
               {data.tiles.expressOpen > 0 ? ` · ${data.tiles.expressOpen} express` : ''}
             </p>
           </section>
+
+          {/* the pieces the shop has worked on, shirts and trousers counted on their own */}
+          {data.worked && (
+            <section className={`${cardClass} p-5`} aria-label="Items worked on">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-medium text-gray-900">Items worked on</h2>
+                  <p className="text-xs text-gray-400">Pieces from orders that are being washed, ready or finished</p>
+                </div>
+                <div className="inline-flex rounded-xl bg-gray-100 p-1" role="group" aria-label="Period">
+                  {WORK_RANGES.map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      onClick={() => setWorkRange(r.key)}
+                      aria-pressed={workRange === r.key}
+                      className={`rounded-lg px-3 py-1.5 text-sm transition-all duration-200 ${
+                        workRange === r.key ? 'bg-white font-medium text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <StatTile label="Shirts" value={data.worked[workRange].shirts} />
+                <StatTile label="Trousers" value={data.worked[workRange].trousers} />
+                <StatTile label="Other items" value={data.worked[workRange].other} />
+              </div>
+              {data.worked[workRange].otherItems.length > 0 && (
+                <p className="mt-3 text-xs text-gray-500">
+                  Other items: {data.worked[workRange].otherItems.map((i) => `${i.name} ${i.pieces}`).join(' · ')}
+                </p>
+              )}
+              {isOwner && (
+                <Link href={`/dashboard/laundry/worked?range=${workRange}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                  See all items
+                  <Icon name="arrowRight" className="h-4 w-4" />
+                </Link>
+              )}
+            </section>
+          )}
 
           {/* needs attention */}
           <section className={`${cardClass} p-5`} aria-label="Needs attention">

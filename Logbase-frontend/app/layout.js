@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import PwaRegister from "@/components/PwaRegister";
 import KeyboardAvoider from "@/components/KeyboardAvoider";
+import AppIntro, { introInitScript } from "@/components/AppIntro";
 import { themeInitScript } from "@/lib/theme";
 import { SITE } from "@/lib/site";
 
@@ -57,8 +58,10 @@ export default function RootLayout({ children }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
       </head>
       <body className="min-h-full flex flex-col">
+        <AppIntro />
         <PwaRegister />
         <KeyboardAvoider />
         {children}

@@ -79,9 +79,11 @@ export const topLinks = [
     feature: 'laundry',
     perms: ['recordSales', 'viewAllSales', 'viewInsights'],
     // (these two have their own menu items)
-    excludePaths: ['/dashboard/laundry/overview', '/dashboard/laundry/deliveries'],
+    excludePaths: ['/dashboard/laundry/overview', '/dashboard/laundry/deliveries', '/dashboard/laundry/worked'],
   },
   { href: '/dashboard/laundry/deliveries', label: 'Deliveries', icon: 'deliveries', feature: 'laundry', perms: ['recordSales', 'viewAllSales', 'viewInsights'] },
+  // every clothing item with the pieces worked on; open one to see each piece with all its details (owner only)
+  { href: '/dashboard/laundry/worked', label: 'Items worked on', icon: 'categories', feature: 'laundry', ownerOnly: true },
   // every order ever taken, collected ones included, and the money collected on them, for any dates.
   // (no menu item: it is the "All orders" button on the Orders / Repairs pages, and it is in the quick search)
   { href: '/dashboard/collections', label: 'All orders', icon: 'list', feature: 'collections', perms: SALES_PERMS, searchOnly: true },
