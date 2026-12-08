@@ -175,6 +175,46 @@ export function AuthField({ label, icon, type = 'text', right, ...props }) {
   );
 }
 
+// Under a new-password field: the three things a password needs, ticked off as the person types.
+export function PasswordHint({ value = '' }) {
+  const rules = [
+    { ok: value.length >= 8, label: '8 or more characters' },
+    { ok: /[A-Za-z]/.test(value), label: 'a letter' },
+    { ok: /[0-9]/.test(value), label: 'a number' },
+  ];
+  const met = rules.filter((r) => r.ok).length;
+  const strong = met === 3 && value.length >= 12;
+  const bar = met === 3 ? (strong ? 'bg-green-500' : 'bg-teal-500') : met === 2 ? 'bg-amber-400' : 'bg-red-400';
+  return (
+    <div className="mt-2" aria-live="polite">
+      <div className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < met ? bar : 'bg-gray-200'}`} />
+        ))}
+      </div>
+      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+        {rules.map((r) => (
+          <span key={r.label} className={r.ok ? 'font-medium text-green-700' : 'text-gray-500'}>
+            {r.ok ? '✓' : '○'} {r.label}
+          </span>
+        ))}
+        {strong && <span className="font-medium text-green-700">Strong password</span>}
+      </p>
+    </div>
+  );
+}
+
+// "or" between the email form and the Google button
+export function AuthDivider({ children = 'or' }) {
+  return (
+    <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-gray-400" role="separator">
+      <span className="h-px flex-1 bg-gray-200" />
+      {children}
+      <span className="h-px flex-1 bg-gray-200" />
+    </div>
+  );
+}
+
 export function AuthButton({ loading, children, loadingText }) {
   return (
     <button

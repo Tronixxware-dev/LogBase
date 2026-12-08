@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { login, setToken } from '@/lib/api';
-import AuthShell, { AuthButton, AuthError, AuthField } from '@/components/AuthShell';
+import { googleAuth, login, setToken } from '@/lib/api';
+import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField } from '@/components/AuthShell';
+import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
+import { useNativeApp } from '@/lib/nativeApp';
 
 export default function LoginPage() {
   const router = useRouter();
+  const inApp = useNativeApp(); // Continue with Google is for the website only (see components/GoogleButton.js)
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,17 +30,41 @@ export default function LoginPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  function enter(data) {
+    setToken(data.token);
+    router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const data = await login(form);
-      setToken(data.token);
-      router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
+      enter(await login(form));
     } catch (err) {
       setError(err.message);
     } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogle(credential) {
+    setError('');
+    setLoading(true);
+    try {
+      enter(await googleAuth({ credential }));
+    } catch (err) {
+      if (err.code === 'NO_ACCOUNT') {
+        // a Google email with no LogBase account yet: carry on to sign up (only the business details are left to ask)
+        try {
+          sessionStorage.setItem(GOOGLE_SIGNUP_KEY, JSON.stringify({ credential, email: err.data.email, name: err.data.name }));
+        } catch {
+          /* the sign-up page will ask to use Google again */
+        }
+        router.push('/signup?google=1');
+        return;
+      }
+      setError(err.message);
       setLoading(false);
     }
   }
@@ -72,7 +99,7 @@ export default function LoginPage() {
           onChange={handleChange}
           required
           autoComplete="email"
-          placeholder="admin@example.com"
+          placeholder="you@yourbusiness.com"
         />
 
         <AuthField
@@ -96,6 +123,13 @@ export default function LoginPage() {
           Log in
         </AuthButton>
       </form>
+
+      {googleSignInConfigured && !inApp && (
+        <>
+          <AuthDivider>or</AuthDivider>
+          <GoogleButton onCredential={handleGoogle} text="signin_with" />
+        </>
+      )}
     </AuthShell>
   );
 }

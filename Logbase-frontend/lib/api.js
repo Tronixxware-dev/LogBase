@@ -137,6 +137,8 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeoutMs 
     if (res.status === 401 && auth) handleUnauthorized();
     const err = new Error(data.message || 'Something went wrong');
     err.status = res.status; // lets a page tell "your plan does not allow this" (402) from other problems
+    if (data.code) err.code = data.code; // a short name for the problem, when the server gives one (e.g. NO_ACCOUNT)
+    err.data = data; // the rest of the answer (e.g. the email and name Google gave)
     throw err;
   }
 
@@ -154,6 +156,12 @@ export function registerBusiness(payload) {
 
 export function login(payload) {
   return apiRequest('/auth/login', { method: 'POST', body: payload });
+}
+
+// Continue with Google. { credential } logs in the account with that Google email (or fails with code NO_ACCOUNT);
+// { credential, businessName, businessType, plan, interval, referralCode } creates the business when there is no account yet.
+export function googleAuth(payload) {
+  return apiRequest('/auth/google', { method: 'POST', body: payload });
 }
 
 // Forgot password: asks for a reset link by email. The answer is the same whether or not the email has an account.

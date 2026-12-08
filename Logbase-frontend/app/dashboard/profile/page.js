@@ -16,11 +16,12 @@ import { BUSINESS_TYPES, businessTypeOf } from '@/lib/businessTypes';
 import { useUser } from '@/components/UserProvider';
 import PageHeader from '@/components/PageHeader';
 import DeleteAccountCard from '@/components/DeleteAccountCard';
+import AppLockCard from '@/components/AppLockCard';
 import Avatar from '@/components/Avatar';
 import CoverBanner from '@/components/CoverBanner';
 import { ErrorBanner, Field, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
 
-const MIN_PASSWORD = 6;
+const MIN_PASSWORD = 8;
 const MAX_PHOTO_MB = 5;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const secondaryButtonClass =
@@ -264,6 +265,10 @@ export default function ProfilePage() {
       setPasswordError(`The new password must be at least ${MIN_PASSWORD} characters`);
       return;
     }
+    if (!/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setPasswordError('The new password must have at least one letter and one number');
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setPasswordError('The two new passwords do not match');
       return;
@@ -460,7 +465,7 @@ export default function ProfilePage() {
               />
             </Field>
           </div>
-          <Field label="New password" hint={`At least ${MIN_PASSWORD} characters.`}>
+          <Field label="New password" hint={`At least ${MIN_PASSWORD} characters, with a letter and a number.`}>
             <input
               type={passwordType}
               value={newPassword}
@@ -498,6 +503,7 @@ export default function ProfilePage() {
         </div>
       </form>
 
+      <AppLockCard />
       <DeleteAccountCard />
     </div>
   );

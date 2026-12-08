@@ -337,16 +337,16 @@ button.bg-primary:disabled {
   50% { transform: translate3d(0, -14px, 0); }
 }
 
-.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .animate-fade-in { animation: fade-in 0.3s ease both; }
-.animate-slide-in-left { animation: slide-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-in-left { animation: slide-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .animate-pop-in { animation: pop-in 0.18s ease-out both; }
 /* the menu item you just opened springs in */
 .animate-nav-pop { animation: nav-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 .animate-float-slow { animation: float-slow 9s ease-in-out infinite; }
 
 /* children of a list or grid rise in one after the other */
-.stagger > * { animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger > * { animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .stagger > *:nth-child(1) { animation-delay: 0ms; }
 .stagger > *:nth-child(2) { animation-delay: 50ms; }
 .stagger > *:nth-child(3) { animation-delay: 100ms; }
@@ -488,7 +488,7 @@ button.bg-primary:disabled {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
   100% { box-shadow: 0 0 0 8px transparent; }
 }
-.animate-grow-x { transform-origin: left center; animation: grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-grow-x { transform-origin: left center; animation: grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .animate-pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
 
 /* ------------------------------------------------------------------ */
@@ -578,4 +578,70 @@ textarea {
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Inside the Android / iPhone app only (the website is not touched)   */
+/* ------------------------------------------------------------------ */
+
+html.native-app {
+  --safe-bottom: env(safe-area-inset-bottom);
+  /* no white bounce at the edges, and no pull-down-to-reload of the whole page */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+html.native-app body { overscroll-behavior: none; }
+
+/* buttons, links, menus and headings are not text to select; typed text, numbers and anything marked .selectable still are */
+html.native-app button,
+html.native-app a,
+html.native-app nav,
+html.native-app header,
+html.native-app summary,
+html.native-app label,
+html.native-app [role="button"],
+html.native-app [role="tab"],
+html.native-app [role="switch"],
+html.native-app [role="radio"],
+html.native-app [role="option"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.native-app input,
+html.native-app textarea,
+html.native-app .selectable,
+html.native-app .selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html.native-app img { -webkit-user-drag: none; }
+
+/* a touch dips the button, and a tapped link dims, like a phone app */
+html.native-app button:not(:disabled),
+html.native-app [role="button"],
+html.native-app [role="switch"] {
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+html.native-app button:not(:disabled):active,
+html.native-app [role="button"]:active,
+html.native-app [role="switch"]:active {
+  transform: scale(0.97);
+  opacity: 0.88;
+}
+html.native-app a:active { opacity: 0.7; }
+
+/* room for the tab bar at the bottom of every page, and the home bar under it */
+@media (max-width: 1023px) {
+  html.native-app .app-main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* opening a page slides it in from the right instead of fading up */
+@keyframes lb-page-in {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+html.native-app .page-transition { animation: lb-page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  html.native-app .page-transition { animation: none; }
 }

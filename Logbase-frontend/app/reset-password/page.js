@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { resetPassword } from '@/lib/api';
-import AuthShell, { AuthButton, AuthError, AuthField, AuthNotice } from '@/components/AuthShell';
+import AuthShell, { AuthButton, AuthError, AuthField, AuthNotice, PasswordHint } from '@/components/AuthShell';
 
-const MIN_LENGTH = 6;
+const MIN_LENGTH = 8;
 
 // Step 2 of a password reset: the emailed link opens this page with ?token=...
 export default function ResetPasswordPage() {
@@ -26,6 +26,7 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError('');
     if (password.length < MIN_LENGTH) return setError(`The new password must be at least ${MIN_LENGTH} characters`);
+    if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return setError('The new password must have at least one letter and one number');
     if (password !== confirm) return setError('The two passwords are not the same');
     setLoading(true);
     try {
@@ -87,6 +88,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               placeholder={`At least ${MIN_LENGTH} characters`}
             />
+            <PasswordHint value={password} />
             <AuthField
               label="Type it again"
               icon="lock"

@@ -15,6 +15,8 @@ if (existsSync(manifestPath)) {
     ['android.permission.CAMERA', '<uses-permission android:name="android.permission.CAMERA" />'],
     ['android.hardware.camera"', '<uses-feature android:name="android.hardware.camera" android:required="false" />'],
     ['android.hardware.camera.autofocus', '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />'],
+    // Face / fingerprint check for the app lock
+    ['android.permission.USE_BIOMETRIC', '<uses-permission android:name="android.permission.USE_BIOMETRIC" />'],
   ];
   const missing = lines.filter(([needle]) => !xml.includes(needle)).map(([, line]) => `    ${line}`);
   if (missing.length > 0) {
@@ -32,6 +34,7 @@ if (existsSync(plistPath)) {
   let plist = readFileSync(plistPath, 'utf8');
   const entries = [
     ['NSCameraUsageDescription', '<string>LogBase uses the camera to scan barcodes and to take photos of your products.</string>'],
+    ['NSFaceIDUsageDescription', '<string>LogBase uses Face ID to unlock the app when you turn on the app lock.</string>'],
     ['NSPhotoLibraryUsageDescription', '<string>LogBase lets you choose photos of your products, your logo and your receipts.</string>'],
     // the app only uses the encryption that comes with iOS (HTTPS), so the export-compliance question is answered with "no"
     ['ITSAppUsesNonExemptEncryption', '<false/>'],

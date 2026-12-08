@@ -21,14 +21,17 @@ const LAYERS = `
 // the logo mark is 38 units wide in a 64 unit box; viewBox "13 15 38 36" would crop it exactly.
 const mark = (box) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%" height="100%">${LAYERS}</svg>`;
 
+const SPLASH = `<div style="width:2732px;height:2732px;background:#fff;position:relative;font-family:Inter,Arial,sans-serif"><svg xmlns="http://www.w3.org/2000/svg" viewBox="8 9 48 48" style="position:absolute;left:1046px;top:910px;width:640px;height:640px">${LAYERS}</svg><div style="position:absolute;left:0;right:0;top:1579px;text-align:center;font-weight:700;font-size:210px;line-height:1;letter-spacing:-6px;color:#134e4a">LogBase</div></div>`;
+
 const pages = {
   // full icon: deep green tile with the mark filling about 60% (Apple draws its own rounded corners, so no rounding here)
   'icon-only.png': { size: 1024, html: `<div style="width:1024px;height:1024px;background:#134e4a;display:flex;align-items:center;justify-content:center"><div style="width:640px;height:640px">${mark('4 6 56 56')}</div></div>` },
   // Android adaptive icon: the mark alone on transparent (kept inside the centre safe zone), plus a plain background
   'icon-foreground.png': { size: 1024, transparent: true, html: `<div style="width:1024px;height:1024px;display:flex;align-items:center;justify-content:center"><div style="width:560px;height:560px">${mark('4 6 56 56')}</div></div>` },
   'icon-background.png': { size: 1024, html: `<div style="width:1024px;height:1024px;background:#134e4a"></div>` },
-  'splash.png': { size: 2732, html: `<div style="width:2732px;height:2732px;background:#134e4a;display:flex;align-items:center;justify-content:center"><div style="width:720px;height:720px">${mark('4 6 56 56')}</div></div>` },
-  'splash-dark.png': { size: 2732, html: `<div style="width:2732px;height:2732px;background:#0b1f1e;display:flex;align-items:center;justify-content:center"><div style="width:720px;height:720px">${mark('4 6 56 56')}</div></div>` },
+  // white launch picture: the layers with LogBase under them (the same look as the opening animation, components/AppIntro.js)
+  'splash.png': { size: 2732, html: SPLASH },
+  'splash-dark.png': { size: 2732, html: SPLASH },
 };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

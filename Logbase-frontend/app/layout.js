@@ -44,7 +44,7 @@ export const metadata = {
 
 // the colour of the phone's top bar
 export const viewport = {
-  themeColor: "#0d9488",
+  themeColor: "#115e59",
   viewportFit: "cover",
 };
 

@@ -9,6 +9,8 @@ import PageTransition from '@/components/PageTransition';
 import SuccessPopup from '@/components/SuccessPopup';
 import AgentOnlyGuard from '@/components/agent/AgentOnlyGuard';
 import LayoutDebug from '@/components/LayoutDebug';
+import AppLock from '@/components/AppLock';
+import BottomTabs from '@/components/BottomTabs';
 
 // Wraps EVERY page under /dashboard: login check + left sidebar + top bar + page container.
 // RoleGuard keeps staffs on the few pages they are allowed to use.
@@ -19,12 +21,13 @@ export default function DashboardLayout({ children }) {
     <UserProvider>
       <AgentOnlyGuard>
       <div className="min-h-screen print:bg-white">
+        <AppLock />
         <SuccessPopup />
         <LayoutDebug />
         <Navbar />
         <div className="lg:pl-64 print:pl-0">
           <TopBar />
-          <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+          <main className="app-main mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
             <OfflineStatus />
             <BillingBanner />
             <PageTransition>
@@ -34,6 +37,7 @@ export default function DashboardLayout({ children }) {
             </PageTransition>
           </main>
         </div>
+        <BottomTabs />
       </div>
       </AgentOnlyGuard>
     </UserProvider>
