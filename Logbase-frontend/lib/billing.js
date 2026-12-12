@@ -94,6 +94,25 @@ export function statusOf(sub) {
   };
 }
 
+// The same strip inside the store app: only how the business stands against its plan (no prices, no buttons, no Billing page there).
+export function inAppNotice(sub, usage) {
+  if (!sub) return null;
+  if (sub.ordersBlocked) {
+    return { tone: 'bad', text: `${ordersEndedText(sub)} You cannot take new ${orderNounOf(sub)} on your current plan until next month. What you already have stays here.` };
+  }
+  if (sub.freeOrders) {
+    const left = Math.max(0, sub.freeOrders.limit - sub.freeOrders.used);
+    if (left <= 5) return { tone: 'warn', text: `You have taken ${sub.freeOrders.used} of the ${sub.freeOrders.limit} ${orderNounOf(sub)} your plan allows this month, so ${left} ${left === 1 ? 'is' : 'are'} left.` };
+  }
+  const limit = sub.limits ? sub.limits.stocks : null;
+  const units = usage ? Number(usage.stocks) : NaN;
+  if (limit != null && Number.isFinite(units)) {
+    if (units >= limit) return { tone: 'bad', text: `You have reached the ${limitText(limit)} units in stock that your ${sub.planName} plan holds. You can keep selling, but you cannot add more stock.` };
+    if (limit > 0 && units >= limit * 0.9) return { tone: 'warn', text: `You are using ${limitText(units)} of the ${limitText(limit)} units in stock that your ${sub.planName} plan holds.` };
+  }
+  return null;
+}
+
 // The strip shown at the top of every page for the administrator. null = nothing to say.
 // autoRenew (optional) is what the server says about automatic renewal: when it is on, a plan that is about to
 // end is not a worry (it renews by itself), but a charge that failed is.

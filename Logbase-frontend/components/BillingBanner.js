@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getBilling } from '@/lib/api';
-import { bannerFor } from '@/lib/billing';
+import { bannerFor, inAppNotice } from '@/lib/billing';
 import { useUser } from '@/components/UserProvider';
 import { usePlansHidden } from '@/lib/nativeApp';
 
@@ -34,11 +34,11 @@ export default function BillingBanner() {
   }, []);
 
   useEffect(() => {
-    if (!isOwner || inApp) return undefined;
+    if (!isOwner) return undefined;
     load();
     window.addEventListener('logbase:billing-changed', load);
     return () => window.removeEventListener('logbase:billing-changed', load);
-  }, [isOwner, inApp, load]);
+  }, [isOwner, load]);
 
   // a plan that holds a limited number of units: look again as the person moves around, so what they just added is counted
   const limited = Boolean(sub && sub.limits && sub.limits.stocks != null);
@@ -46,7 +46,19 @@ export default function BillingBanner() {
     if (isOwner && limited) load();
   }, [pathname, isOwner, limited, load]);
 
-  if (!isOwner || inApp || pathname.startsWith('/dashboard/billing')) return null;
+  if (!isOwner || pathname.startsWith('/dashboard/billing')) return null;
+
+  // Inside the store app there is no Billing page and no buying: the strip only says where the business stands against its plan.
+  if (inApp) {
+    const notice = inAppNotice(sub, usage);
+    if (!notice) return null;
+    return (
+      <div className={`mb-4 rounded-lg border px-4 py-2.5 text-sm print:hidden ${STYLE[notice.tone] || STYLE.warn}`} role="status">
+        {notice.text}
+      </div>
+    );
+  }
+
   const banner = bannerFor(sub, autoRenew, usage);
   if (!banner) return null;
 

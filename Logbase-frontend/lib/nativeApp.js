@@ -43,6 +43,18 @@ export function isPlansHidden() {
   return isNativeApp() && !(ANDROID_PLAY_BILLING && isAndroidApp());
 }
 
+// The server's "your plan does not allow this" answers (402) tell people to upgrade on the Billing page. Inside the store app there is no Billing
+// page and no buying (see above), so the same answer is shown without the upgrade instructions: what the limit is, and that the plan is kept
+// on the person's LogBase account.
+export function inAppPlanMessage(message) {
+  // (sentence by sentence, without a look-behind: older iPhones cannot read one)
+  const kept = (String(message || '').match(/[^.!?]+[.!?]*/g) || [])
+    .map((x) => x.trim())
+    .filter((x) => x && !/billing page|upgrade|choose a plan|renew|pay for/i.test(x));
+  const base = kept.join(' ').trim() || 'This is more than your current plan allows.';
+  return `${base} Your plan is managed on your LogBase account.`;
+}
+
 export function usePlansHidden() {
   return useSyncExternalStore(subscribe, isPlansHidden, () => false);
 }

@@ -30,9 +30,20 @@ export default function LoginPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  // a link from an email can say where to go after signing in (…/login?next=/dashboard/billing): only pages inside the dashboard are allowed
+  function nextPage() {
+    try {
+      const wanted = new URLSearchParams(window.location.search).get('next') || '';
+      if (/^\/dashboard(\/[A-Za-z0-9\-_/]*)?$/.test(wanted)) return wanted;
+    } catch {
+      /* no address to read */
+    }
+    return '/dashboard';
+  }
+
   function enter(data) {
     setToken(data.token);
-    router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
+    router.push(data.user && data.user.role === 'agent' ? '/agent' : nextPage());
   }
 
   async function handleSubmit(e) {

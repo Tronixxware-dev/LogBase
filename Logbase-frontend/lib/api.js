@@ -1,6 +1,7 @@
 import { markReachable } from '@/lib/connection';
 import { cacheClear, cacheGet, cachePut } from '@/lib/offline';
 import { getActiveShopId, scopedKey, forgetShop } from '@/lib/shopStorage';
+import { inAppPlanMessage, isPlansHidden } from '@/lib/nativeApp';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -135,7 +136,8 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeoutMs 
 
   if (!res.ok) {
     if (res.status === 401 && auth) handleUnauthorized();
-    const err = new Error(data.message || 'Something went wrong');
+    const planLimit = res.status === 402 && isPlansHidden() && data.message; // inside the store app: no upgrade instructions
+    const err = new Error(planLimit ? inAppPlanMessage(data.message) : data.message || 'Something went wrong');
     err.status = res.status; // lets a page tell "your plan does not allow this" (402) from other problems
     if (data.code) err.code = data.code; // a short name for the problem, when the server gives one (e.g. NO_ACCOUNT)
     err.data = data; // the rest of the answer (e.g. the email and name Google gave)

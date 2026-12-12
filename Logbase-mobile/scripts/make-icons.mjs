@@ -25,9 +25,10 @@ const SPLASH = `<div style="width:2732px;height:2732px;background:#fff;position:
 
 const pages = {
   // full icon: deep green tile with the mark filling about 60% (Apple draws its own rounded corners, so no rounding here)
-  'icon-only.png': { size: 1024, html: `<div style="width:1024px;height:1024px;background:#134e4a;display:flex;align-items:center;justify-content:center"><div style="width:640px;height:640px">${mark('4 6 56 56')}</div></div>` },
+  // full icon: deep green tile with the mark filling about 72% (the same size as the home-screen icon of the website), Apple draws its own rounded corners
+  'icon-only.png': { size: 1024, html: `<div style="width:1024px;height:1024px;background:#134e4a;display:flex;align-items:center;justify-content:center"><div style="width:757px;height:757px">${mark('8 9 48 48')}</div></div>` },
   // Android adaptive icon: the mark alone on transparent (kept inside the centre safe zone), plus a plain background
-  'icon-foreground.png': { size: 1024, transparent: true, html: `<div style="width:1024px;height:1024px;display:flex;align-items:center;justify-content:center"><div style="width:560px;height:560px">${mark('4 6 56 56')}</div></div>` },
+  'icon-foreground.png': { size: 1024, transparent: true, html: `<div style="width:1024px;height:1024px;display:flex;align-items:center;justify-content:center"><div style="width:610px;height:610px">${mark('8 9 48 48')}</div></div>` },
   'icon-background.png': { size: 1024, html: `<div style="width:1024px;height:1024px;background:#134e4a"></div>` },
   // white launch picture: the layers with LogBase under them (the same look as the opening animation, components/AppIntro.js)
   'splash.png': { size: 2732, html: SPLASH },
