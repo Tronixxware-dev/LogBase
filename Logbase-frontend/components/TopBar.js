@@ -14,8 +14,46 @@ import WatchHowButton from '@/components/WatchHowButton';
 import { useShops } from '@/lib/shops';
 import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { pageTitleFor } from '@/lib/nav';
+import { settingsOf } from '@/lib/settings';
+import { useNativeApp } from '@/lib/nativeApp';
 
 const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
+
+// A friendly round avatar for a business with no logo: its first letter on a colour picked from the name (the same name, the same colour).
+const AVATAR_COLOURS = [
+  ['#0d9488', '#2dd4bf'],
+  ['#7c3aed', '#c084fc'],
+  ['#e11d48', '#fb7185'],
+  ['#ea580c', '#fbbf24'],
+  ['#2563eb', '#60a5fa'],
+  ['#16a34a', '#86efac'],
+];
+function colourFor(name) {
+  let h = 0;
+  for (const ch of String(name || '?')) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return AVATAR_COLOURS[h % AVATAR_COLOURS.length];
+}
+
+// Inside the store app the top-left button is the business: its logo, or the avatar. It opens the Profile page.
+function BusinessBadge({ logoUrl, name }) {
+  const [from, to] = colourFor(name);
+  return (
+    <Link
+      href="/dashboard/profile"
+      aria-label="Your profile"
+      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white shadow-xs transition active:scale-95"
+    >
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-base font-semibold text-white" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}>
+          {String(name || '?').trim().charAt(0).toUpperCase()}
+        </span>
+      )}
+    </Link>
+  );
+}
 const openSearch = () => window.dispatchEvent(new Event('logbase:open-search'));
 
 // The bar across the top of every page: the page name, quick search (Ctrl K) and the light / dark switch.
@@ -24,6 +62,7 @@ export default function TopBar() {
   const pathname = usePathname();
   const { user, can, isOwner } = useUser();
   const { multiple } = useShops();
+  const inApp = useNativeApp(); // the app has the tab bar's More button, so its top-left button is the business badge instead of the menu
   // with a store switcher in the bar, a phone has no room for the word LogBase next to its mark
   const switcherShown = multiple && hasFeature(businessTypeOf(user), 'products');
   const title = pageTitleFor(pathname, { can, isOwner });
@@ -36,14 +75,20 @@ export default function TopBar() {
       style={{ paddingTop: "var(--safe-top)" }}
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <button
-          type="button"
-          onClick={openMenu}
-          aria-label="Open menu"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-xs transition active:scale-95 lg:hidden"
-        >
-          <Icon name="menu" />
-        </button>
+        {inApp ? (
+          <span className="lg:hidden">
+            <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} />
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={openMenu}
+            aria-label="Open menu"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-xs transition active:scale-95 lg:hidden"
+          >
+            <Icon name="menu" />
+          </button>
+        )}
 
         <Link href="/dashboard" className={`items-center gap-2 lg:hidden ${switcherShown ? 'hidden min-[420px]:flex' : 'flex'}`} aria-label="LogBase home">
           <BrandMark className="h-8 w-8" />

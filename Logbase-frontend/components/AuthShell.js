@@ -108,12 +108,6 @@ export default function AuthShell({ title, subtitle, children, footer }) {
             <span className="text-lg font-semibold tracking-tight text-gray-900">LogBase</span>
           </Link>
           <div className="flex items-center gap-3">
-            {/* people who use LogBase land on this page, so the website needs a way in (not inside the store apps) */}
-            {!inApp && (
-              <Link href="/" className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900">
-                Visit website
-              </Link>
-            )}
             <ThemeIconButton />
           </div>
         </div>

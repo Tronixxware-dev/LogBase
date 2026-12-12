@@ -3,7 +3,7 @@
   "appName": "LogBase",
   "webDir": "www",
   "appendUserAgent": "LogBaseApp/1.0",
-  "backgroundColor": "#f9fafb",
+  "backgroundColor": "#000000",
   "server": {
     "url": "https://mylogbase.com/dashboard",
     "androidScheme": "https",
@@ -23,13 +23,13 @@
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#ffffff",
+      "backgroundColor": "#000000",
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#115e59",
+      "backgroundColor": "#000000",
       "overlaysWebView": false
     },
     "Keyboard": {

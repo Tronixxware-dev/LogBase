@@ -7,6 +7,7 @@ import { queueCounts } from '@/lib/outbox';
 import { userCan } from '@/lib/permissions';
 import { settingsOf } from '@/lib/settings';
 import { LogoLoader } from '@/components/LogoLoader';
+import { clearAppLock } from '@/lib/appLock';
 
 const UserContext = createContext(null);
 
@@ -70,6 +71,7 @@ export function UserProvider({ children }) {
     } catch {
       // the saved-sales store could not be read: do not block signing out
     }
+    clearAppLock(); // the PIN belongs to the person who set it
     clearToken();
     router.replace('/login');
   }, [router, user]);

@@ -88,14 +88,21 @@ function StatCard({ href, label, value, note, warn, icon, tint = 'teal' }) {
 
 // A number with a label, used in the grid of totals above the charts.
 // accent: 'green' | 'red' colours the number (profit, loss).
-function Kpi({ label, value, note, accent }) {
+// href (optional): the page that lists what the number is made of; the card then opens it.
+function Kpi({ label, value, note, accent, href }) {
   const color = accent === 'green' ? 'text-green-700' : accent === 'red' ? 'text-red-600' : 'text-gray-900';
   return (
-    <div className="min-w-0 rounded-2xl border border-gray-200 bg-white px-4 py-3.5 shadow-xs">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{label}</p>
+    <MaybeLink
+      href={href}
+      className={`block min-w-0 rounded-2xl border border-gray-200 bg-white px-4 py-3.5 shadow-xs ${href ? 'hover-lift transition active:scale-[0.98]' : ''}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">{label}</p>
+        {href && <Icon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-gray-300" />}
+      </div>
       <p className={`tabular mt-1 truncate text-lg font-semibold ${color}`}>{value}</p>
       {note && <p className="mt-0.5 truncate text-xs text-gray-400">{note}</p>}
-    </div>
+    </MaybeLink>
   );
 }
 
@@ -172,6 +179,7 @@ function OwnerOverview() {
   // pages this person may open (a link is only shown when they can)
   // products and stock are one page now
   const productsHref = can('viewStock', 'manageProducts') ? '/dashboard/products' : undefined;
+  const salesHref = '/dashboard/sales';
   const stockHref = productsHref;
   const lowStockHref = productsHref ? '/dashboard/products?lowStock=true' : undefined;
   const [data, setData] = useState(null);
@@ -354,6 +362,7 @@ function OwnerOverview() {
           <div className={`stagger grid grid-cols-2 gap-3 ${isOwner ? 'sm:grid-cols-3 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
             <Kpi
               label="Revenue"
+              href={salesHref}
               value={formatMoney(s.revenue)}
               note={
                 s.returnedValue > 0
@@ -362,35 +371,39 @@ function OwnerOverview() {
               }
             />
             {isOwner && (
-              <Kpi label="Est. profit" value={formatMoney(s.profit)} accent={s.profit < 0 ? 'red' : 'green'} note="sales minus cost price, delivery and written-off stock" />
+              <Kpi label="Est. profit" href={salesHref} value={formatMoney(s.profit)} accent={s.profit < 0 ? 'red' : 'green'} note="sales minus cost price, delivery and written-off stock" />
             )}
             {isOwner && (
               <Kpi
                 label="Expenses"
+                href="/dashboard/expenses"
                 value={formatMoney(s.expenseTotal)}
                 note={s.expenseCount > 0 ? plural(s.expenseCount, 'expense') : 'none recorded'}
               />
             )}
-            {isOwner && <Kpi label="Net profit" value={formatMoney(s.netProfit)} accent={s.netProfit < 0 ? 'red' : 'green'} note="est. profit minus expenses" />}
-            <Kpi label="Units sold" value={s.soldUnits.toLocaleString()} />
+            {isOwner && <Kpi label="Net profit" href="/dashboard/expenses" value={formatMoney(s.netProfit)} accent={s.netProfit < 0 ? 'red' : 'green'} note="est. profit minus expenses" />}
+            <Kpi label="Units sold" href={salesHref} value={s.soldUnits.toLocaleString()} />
             {isOwner && (
-              <Kpi label="Spent on stock" value={formatMoney(s.spend)} note={`${s.receivedUnits.toLocaleString()} units bought`} />
+              <Kpi label="Spent on stock" href="/dashboard/purchases" value={formatMoney(s.spend)} note={`${s.receivedUnits.toLocaleString()} units bought`} />
             )}
             {isOwner && (
               <Kpi
                 label="Delivery paid"
+                href="/dashboard/deliveries"
                 value={formatMoney(s.deliveryCost)}
                 note={s.deliveryCount > 0 ? plural(s.deliveryCount, 'delivery') : 'none in this period'}
               />
             )}
             <Kpi
               label="Still owed by customers"
+              href={can('manageCustomers') ? '/dashboard/credit' : undefined}
               value={formatMoney(s.owed)}
               note={s.revenue > 0 ? `${formatMoney(s.collected)} collected` : undefined}
             />
             {isOwner && payablesOwed > 0 && (
               <Kpi
                 label="You owe suppliers"
+                href="/dashboard/suppliers"
                 value={formatMoney(payablesOwed)}
                 note={plural(suppliersOwed(data.suppliers).length, 'supplier')}
               />

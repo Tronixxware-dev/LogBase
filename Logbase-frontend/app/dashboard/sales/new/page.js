@@ -120,7 +120,7 @@ export default function NewSalePage() {
             product: product._id,
             variant: v._id,
             quantity: serials ? serials.length : Number(pick?.quantity) || 0,
-            unitPrice: pick?.unitPrice !== undefined && pick.unitPrice !== '' ? Number(pick.unitPrice) : Number(priceFor(product, v)) || 0,
+            unitPrice: Number(priceFor(product, v)) || 0, // always the saved price: it cannot be edited here
             serials,
             warrantyMonths: warranty,
           };
@@ -456,7 +456,7 @@ export default function NewSalePage() {
                       const outOfStock = v.quantity <= 0;
                       const tracked = Boolean(product.tracksSerials);
                       const qty = tracked ? (pick.serials || []).length : Number(pick.quantity) || 0;
-                      const price = pick.unitPrice !== undefined && pick.unitPrice !== '' ? pick.unitPrice : priceFor(product, v);
+                      const price = priceFor(product, v);
                       return (
                         <div
                           key={v._id}
@@ -491,8 +491,10 @@ export default function NewSalePage() {
                             placeholder="Price ₦"
                             disabled={outOfStock}
                             value={price}
-                            onChange={(e) => updatePick(line, v._id, { unitPrice: e.target.value })}
-                            className={inputClass}
+                            readOnly
+                            tabIndex={-1}
+                            title="The price comes from the product and cannot be changed here"
+                            className={`${inputClass} cursor-not-allowed bg-gray-50 text-gray-500`}
                             aria-label={`Unit price of ${variantLabel(v)}`}
                           />
                           {tracked && !outOfStock && (
@@ -580,10 +582,12 @@ export default function NewSalePage() {
                         type="number"
                         min="0"
                         value={line.unitPrice}
-                        onChange={(e) => updateLine(line.key, { unitPrice: e.target.value })}
-                        className={inputClass}
+                        readOnly
+                        tabIndex={-1}
+                        className={`${inputClass} cursor-not-allowed bg-gray-50 text-gray-500`}
                         required
                       />
+                      <p className="mt-1 text-xs text-gray-400">The price is set on the product and cannot be changed when selling.</p>
                     </Field>
                   </div>
                 </>

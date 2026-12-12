@@ -1,68 +1,172 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { biometricAvailable, appLockEnabled, setAppLockEnabled, verifyOwner } from '@/lib/appLock';
+import PinPad from '@/components/PinPad';
+import { biometricAvailable, checkPin, clearPin, faceLockEnabled, hasPin, setFaceLockEnabled, setPin, verifyOwner } from '@/lib/appLock';
 import { isNativeApp } from '@/lib/nativeApp';
 import { cardClass } from '@/components/ui';
 
-// "Lock the app" switch on the profile page. Only shown inside the store app, on a phone that can check a face or fingerprint
-// (or has a screen lock), and in a build that has the biometric plugin.
+// "App lock" card on the profile page. Only shown inside the store app. The owner can set a 4-digit PIN (works on every phone)
+// and, where the phone can check a face or fingerprint, also switch on Face ID. Both stay on this phone.
 export default function AppLockCard() {
-  const [available, setAvailable] = useState(false);
-  const [on, setOn] = useState(false);
+  const [inApp, setInApp] = useState(false);
+  const [faceAvailable, setFaceAvailable] = useState(false);
+  const [faceOn, setFaceOn] = useState(false);
+  const [pinSet, setPinSet] = useState(false);
+  const [step, setStep] = useState('idle'); // idle | old-change | old-remove | new | confirm
+  const [first, setFirst] = useState('');
+  const [bad, setBad] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
     let alive = true;
     if (!isNativeApp()) return undefined;
-    biometricAvailable().then((ok) => {
-      if (!alive) return;
-      setAvailable(ok);
-      setOn(ok && appLockEnabled());
-    });
+    setInApp(true);
+    setPinSet(hasPin());
+    setFaceOn(faceLockEnabled());
+    biometricAvailable().then((ok) => alive && setFaceAvailable(ok));
     return () => {
       alive = false;
     };
   }, []);
 
-  if (!available) return null;
+  if (!inApp) return null;
 
-  async function toggle() {
+  function reset(message = '') {
+    setStep('idle');
+    setFirst('');
+    setBad(false);
+    setNote(message);
+    setResetKey((k) => k + 1);
+  }
+
+  async function onPin(pin) {
+    setBad(false);
+    if (step === 'old-change' || step === 'old-remove') {
+      if (!(await checkPin(pin))) {
+        setBad(true);
+        setResetKey((k) => k + 1);
+        return;
+      }
+      if (step === 'old-remove') {
+        clearPin();
+        setPinSet(false);
+        reset('PIN removed.');
+      } else {
+        setStep('new');
+        setResetKey((k) => k + 1);
+      }
+      return;
+    }
+    if (step === 'new') {
+      setFirst(pin);
+      setStep('confirm');
+      setResetKey((k) => k + 1);
+      return;
+    }
+    if (step === 'confirm') {
+      if (pin !== first) {
+        setBad(true);
+        setFirst('');
+        setStep('new');
+        setResetKey((k) => k + 1);
+        return;
+      }
+      const saved = await setPin(pin);
+      if (!saved) {
+        reset('The PIN could not be saved on this phone.');
+        return;
+      }
+      setPinSet(true);
+      reset('PIN is on. LogBase will ask for it when you open the app.');
+    }
+  }
+
+  async function toggleFace() {
     setNote('');
     setBusy(true);
     // turning it on or off both need the phone's check, so a borrowed phone cannot change it
-    const ok = await verifyOwner(on ? 'Turn off the app lock' : 'Turn on the app lock');
+    const ok = await verifyOwner(faceOn ? 'Turn off Face ID unlock' : 'Turn on Face ID unlock');
     setBusy(false);
     if (!ok) {
       setNote('Not changed. The check did not pass.');
       return;
     }
-    const next = !on;
-    setAppLockEnabled(next);
-    setOn(next);
-    setNote(next ? 'App lock is on. LogBase will ask for your face, fingerprint or phone lock when you open it.' : 'App lock is off.');
+    const next = !faceOn;
+    setFaceLockEnabled(next);
+    setFaceOn(next);
+    setNote(next ? 'Face ID unlock is on.' : 'Face ID unlock is off.');
   }
+
+  const prompt = {
+    'old-change': 'Type your current PIN',
+    'old-remove': 'Type your current PIN to remove it',
+    new: bad ? 'The two PINs did not match. Choose a PIN again' : 'Choose a 4-digit PIN',
+    confirm: 'Type the same PIN again',
+  }[step];
 
   return (
     <div className={`${cardClass} mb-6 p-5`}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-gray-900">App lock</h2>
-          <p className="mt-0.5 text-sm text-gray-500">Ask for Face ID, fingerprint or your phone lock when LogBase opens on this phone.</p>
+      <h2 className="text-sm font-semibold text-gray-900">App lock</h2>
+      <p className="mt-0.5 text-sm text-gray-500">Keep LogBase private on this phone. It asks when the app opens or comes back after a short while.</p>
+
+      {step === 'idle' ? (
+        <div className="mt-4 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gray-900">4-digit PIN</p>
+              <p className="text-xs text-gray-500">{pinSet ? 'On' : 'Off'}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              {pinSet ? (
+                <>
+                  <button type="button" onClick={() => setStep('old-change')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition active:scale-95">
+                    Change
+                  </button>
+                  <button type="button" onClick={() => setStep('old-remove')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-red-600 transition active:scale-95">
+                    Remove
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setStep('new')} className="rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-white transition active:scale-95">
+                  Set PIN
+                </button>
+              )}
+            </div>
+          </div>
+
+          {faceAvailable && (
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-900">Face ID or fingerprint</p>
+                <p className="text-xs text-gray-500">Open the app without typing the PIN.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={faceOn}
+                aria-label="Face ID or fingerprint unlock"
+                onClick={toggleFace}
+                disabled={busy}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${faceOn ? 'bg-primary' : 'bg-gray-300'} disabled:opacity-60`}
+              >
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${faceOn ? 'left-[22px]' : 'left-0.5'}`} />
+              </button>
+            </div>
+          )}
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="App lock"
-          onClick={toggle}
-          disabled={busy}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? 'bg-primary' : 'bg-gray-300'} disabled:opacity-60`}
-        >
-          <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
-        </button>
-      </div>
+      ) : (
+        <div className="mt-5 flex flex-col items-center">
+          <p className={`mb-5 text-sm font-medium ${bad ? 'text-red-600' : 'text-gray-800'}`}>{bad && (step === 'old-change' || step === 'old-remove') ? 'Wrong PIN. Try again' : prompt}</p>
+          <PinPad onComplete={onPin} error={bad} resetKey={resetKey} />
+          <button type="button" onClick={() => reset()} className="mt-6 text-sm font-medium text-gray-500 hover:text-gray-800">
+            Cancel
+          </button>
+        </div>
+      )}
+
       {note && <p className="mt-3 text-sm text-gray-600">{note}</p>}
     </div>
   );

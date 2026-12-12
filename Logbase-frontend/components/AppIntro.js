@@ -1,5 +1,5 @@
 // The short moving intro that plays when the LogBase store app opens (iPhone and Android).
-// It lines up with the still launch picture (assets/splash.png in Logbase-mobile): white, the three layers with LogBase under them.
+// It lines up with the still launch picture (assets/splash.png in Logbase-mobile): black, the three layers with LogBase under them.
 // The first frame is that picture, then the layers lift away and drop back one by one (the same motion as the loading logo), and the screen fades into the app.
 //
 // How it works: the small script below runs before the page paints. Only when the page is opened inside the store app
@@ -13,17 +13,17 @@ export const introInitScript = `(function(){try{var d=document.documentElement;i
 const css = `
 .li{display:none}
 html[data-intro] .li{
-  display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#fff;
+  display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#000;
   animation:li-out .5s cubic-bezier(.4,0,.2,1) 2.05s forwards;
 }
 .li *{position:absolute;box-sizing:border-box}
-.li-m{left:calc(50% - 11.7vh);top:33.3vh;width:23.4vh;height:23.4vh;overflow:visible}
+.li-m{left:calc(50% - 5.58vh);top:44.6vh;width:11.17vh;height:11.17vh;overflow:visible}
 .li-m path{animation-duration:1.7s;animation-timing-function:cubic-bezier(.3,.7,.3,1);animation-fill-mode:both}
 .li-l1{animation-name:li-s1}
 .li-l2{animation-name:li-s2}
 .li-l3{animation-name:li-s3}
-.li-w{left:0;right:0;top:57.8vh;text-align:center;font-family:var(--font-geist-sans),system-ui,sans-serif;font-weight:700;
-  font-size:7.7vh;line-height:1;letter-spacing:-.22vh;color:#134e4a}
+.li-w{left:0;right:0;top:56.6vh;text-align:center;font-family:var(--font-geist-sans),system-ui,sans-serif;font-weight:700;
+  font-size:3.6vh;line-height:1;letter-spacing:-.11vh;color:#fff}
 @keyframes li-s1{0%,10%{opacity:1;transform:translateY(0)}22%{opacity:0;transform:translateY(4px)}30%{opacity:0;transform:translateY(-16px)}42%{opacity:1;transform:translateY(1.6px)}47%,100%{opacity:1;transform:translateY(0)}}
 @keyframes li-s2{0%,10%{opacity:1;transform:translateY(0)}22%{opacity:0;transform:translateY(4px)}38%{opacity:0;transform:translateY(-16px)}50%{opacity:1;transform:translateY(1.6px)}55%,100%{opacity:1;transform:translateY(0)}}
 @keyframes li-s3{0%,10%{opacity:1;transform:translateY(0)}22%{opacity:0;transform:translateY(4px)}46%{opacity:0;transform:translateY(-16px)}58%{opacity:1;transform:translateY(1.6px)}63%,100%{opacity:1;transform:translateY(0)}}
