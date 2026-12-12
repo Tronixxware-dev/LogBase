@@ -23,6 +23,9 @@ workflows:
       vars:
         BUNDLE_ID: com.mylogbase.app
         APP_STORE_APPLE_ID: 6835763613
+        # The version people see in the App Store (1.1, 1.2 ...). Raise it for every release: Apple refuses a build whose
+        # version is not higher than the last approved one. The build number below goes up by itself.
+        APP_VERSION: "1.1"
     scripts:
       - name: Install the app's packages
         script: |
@@ -60,6 +63,8 @@ workflows:
           if [ "$BUILD_NUMBER" -gt "$NEXT" ]; then NEXT=$BUILD_NUMBER; fi
           echo "TestFlight latest: $TF, App Store latest: $AS, using build number: $NEXT"
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" App.xcodeproj/project.pbxproj
+          sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $APP_VERSION;/g" App.xcodeproj/project.pbxproj
+          echo "App version: $APP_VERSION"
       - name: Build the .ipa file
         script: |
           cd Logbase-mobile/ios/App
