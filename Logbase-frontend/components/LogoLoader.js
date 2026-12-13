@@ -1,6 +1,7 @@
 // The LogBase mark (no tile behind it, so it sits on any background) as a loading graphic: the three layers (the "books") drop onto the stack one by one,
 // rest for a moment, then lift away and start again. With "reduce motion" switched on it stays a still logo.
-// <LogoLoader /> sits inline; <LogoLoader fullscreen /> fills the screen (used while the app opens).
+// <LogoLoader /> sits in the middle of the screen on a phone (and in the middle of the page area on a large screen);
+// <LogoLoader fullscreen /> fills the whole screen (used while the app opens). Neither one blocks taps on the top bar or the tabs.
 
 export function LogoLoader({ size = 72, label = 'Loading…', fullscreen = false, showLabel = false, className = '' }) {
   const mark = (
@@ -13,15 +14,32 @@ export function LogoLoader({ size = 72, label = 'Loading…', fullscreen = false
     </svg>
   );
 
-  const body = (
-    <div role="status" aria-live="polite" className={`flex flex-col items-center justify-center gap-4 ${fullscreen ? '' : 'py-16'} ${className}`}>
+  const content = (
+    <>
       {mark}
       {showLabel ? <p className="text-sm font-medium text-gray-500">{label}</p> : <span className="sr-only">{label}</span>}
-    </div>
+    </>
   );
 
-  if (!fullscreen) return body;
-  return <div className="flex min-h-screen items-center justify-center">{body}</div>;
+  // opening the app: the whole screen, the logo exactly in the middle
+  if (fullscreen) {
+    return (
+      <div role="status" aria-live="polite" className={`fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 ${className}`}>
+        {content}
+      </div>
+    );
+  }
+
+  // a page loading: the logo in the middle of the screen on a phone, in the middle of the page area on a large screen
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 lg:pointer-events-auto lg:static lg:min-h-[60vh] ${className}`}
+    >
+      {content}
+    </div>
+  );
 }
 
 export default LogoLoader;

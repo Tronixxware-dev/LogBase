@@ -7,6 +7,7 @@ import { SettingsSection, SavedNote } from '@/components/SettingsParts';
 import { ErrorBanner, Field, LoadingState, inputClass, primaryButtonClass } from '@/components/ui';
 import { getOnlineShop, saveOnlineShop } from '@/lib/api';
 import { notifySuccess } from '@/lib/feedback';
+import ShopProductPicker from '@/components/ShopProductPicker';
 
 // The owner's online shop: switch it on, pick the link, write a line about the business, then share the link.
 export default function OnlineShopSettingsPage() {
@@ -18,6 +19,7 @@ export default function OnlineShopSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shownCount, setShownCount] = useState(null); // products showing, kept up to date by the picker below
 
   function fill(s) {
     setShop(s);
@@ -146,13 +148,12 @@ export default function OnlineShopSettingsPage() {
             </a>
           </div>
           <p className="mt-4 text-sm text-gray-600">
-            {shop.productCount > 0 ? `${shop.productCount} ${shop.productCount === 1 ? 'product is' : 'products are'} showing.` : 'No products are showing yet.'} To show a product, open it and switch on “Show in my online shop”.{' '}
-            <Link href="/dashboard/products" className="font-medium text-primary hover:underline">
-              Go to products
-            </Link>
+            {(shownCount ?? shop.productCount) > 0 ? `${shownCount ?? shop.productCount} ${(shownCount ?? shop.productCount) === 1 ? 'product is' : 'products are'} showing.` : 'No products are showing yet. Tick some below.'}
           </p>
         </SettingsSection>
       )}
+
+      <ShopProductPicker onCount={setShownCount} />
     </div>
   );
 }

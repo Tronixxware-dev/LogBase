@@ -1,7 +1,7 @@
 'use client';
 
 import { notifySuccess } from '@/lib/feedback';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createProduct, uploadProductImages } from '@/lib/api';
@@ -41,6 +41,17 @@ export default function NewProductPage() {
     warrantyMonths: '',
     showOnline: false,
   });
+  const [fromShop, setFromShop] = useState(false); // opened from the online shop settings: the product starts switched on there
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('online') === '1') {
+        setFromShop(true);
+        setForm((f) => ({ ...f, showOnline: true }));
+      }
+    } catch {
+      // no address to read: the switch stays off
+    }
+  }, []);
   const [hasVariants, setHasVariants] = useState(false);
   const [variants, setVariants] = useState([]);
   const [sellsPacks, setSellsPacks] = useState(false); // also sold by the carton / bag (wholesale)
@@ -143,7 +154,7 @@ export default function NewProductPage() {
         }
       }
       notifySuccess('Product added', form.name.trim() || 'Your product is saved');
-      router.push(goSale.current ? `/dashboard/sales/new?product=${productId}` : '/dashboard/products');
+      router.push(goSale.current ? `/dashboard/sales/new?product=${productId}` : fromShop ? '/dashboard/settings/online-shop' : '/dashboard/products');
     } catch (err) {
       setError(err.message);
     } finally {

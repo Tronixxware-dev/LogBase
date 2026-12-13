@@ -1467,3 +1467,12 @@ export async function getPublicShop(slug) {
   }
   return data;
 }
+
+export function getShopProducts() {
+  return apiRequest('/online-shop/products', { auth: true });
+}
+
+// shows (show: true) or hides (show: false) the products with these ids in the online shop
+export function setShopProducts(ids, show) {
+  return apiRequest('/online-shop/products', { method: 'PUT', auth: true, body: { ids, show } });
+}
