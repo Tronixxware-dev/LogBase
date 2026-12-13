@@ -21,7 +21,7 @@ const LAYERS = `
 // the logo mark is 38 units wide in a 64 unit box; viewBox "13 15 38 36" would crop it exactly.
 const mark = (box) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%" height="100%">${LAYERS}</svg>`;
 
-const SPLASH = `<div style="width:2732px;height:2732px;background:#000;position:relative;font-family:Inter,Arial,sans-serif"><svg xmlns="http://www.w3.org/2000/svg" viewBox="8 9 48 48" style="position:absolute;left:1213px;top:1219px;width:305px;height:305px">${LAYERS}</svg><div style="position:absolute;left:0;right:0;top:1546px;text-align:center;font-weight:700;font-size:98px;line-height:1;letter-spacing:-3px;color:#fff">LogBase</div></div>`;
+const SPLASH = `<div style="width:2732px;height:2732px;background:#000;position:relative;font-family:Inter,Arial,sans-serif"><svg xmlns="http://www.w3.org/2000/svg" viewBox="8 9 48 48" style="position:absolute;left:1213px;top:976px;width:305px;height:305px">${LAYERS}</svg><div style="position:absolute;left:0;right:0;top:1303px;text-align:center;font-weight:700;font-size:98px;line-height:1;letter-spacing:-3px;color:#fff">LogBase</div></div>`;
 
 const pages = {
     // full icon: black tile with the mark filling about 72% (the same size as the home-screen icon of the website), Apple draws its own rounded corners

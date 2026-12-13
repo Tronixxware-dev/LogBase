@@ -34,13 +34,13 @@ function colourFor(name) {
   return AVATAR_COLOURS[h % AVATAR_COLOURS.length];
 }
 
-// Inside the store app the top-left button is the business: its logo, or the avatar. It opens the Profile page.
-function BusinessBadge({ logoUrl, name }) {
+// Inside the store app the top-left button is the business: its logo, or the avatar. It opens the Profile page, and from the Profile page it goes back to the Overview.
+function BusinessBadge({ logoUrl, name, onProfile }) {
   const [from, to] = colourFor(name);
   return (
     <Link
-      href="/dashboard/profile"
-      aria-label="Your profile"
+      href={onProfile ? '/dashboard' : '/dashboard/profile'}
+      aria-label={onProfile ? 'Back to overview' : 'Your profile'}
       className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white shadow-xs transition active:scale-95"
     >
       {logoUrl ? (
@@ -77,7 +77,7 @@ export default function TopBar() {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
         {inApp ? (
           <span className="lg:hidden">
-            <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} />
+            <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} onProfile={pathname.startsWith('/dashboard/profile')} />
           </span>
         ) : (
           <button

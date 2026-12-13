@@ -11,6 +11,7 @@ import PhotosPicker from '@/components/PhotosPicker';
 import BrandInput from '@/components/BrandInput';
 import CategoryPicker from '@/components/CategoryPicker';
 import TrackingFields from '@/components/TrackingFields';
+import ShowOnlineField from '@/components/ShowOnlineField';
 import SerialsInput from '@/components/SerialsInput';
 import VariantsEditor, { newVariantRow } from '@/components/VariantsEditor';
 import PacksEditor from '@/components/PacksEditor';
@@ -38,6 +39,7 @@ export default function NewProductPage() {
     reorderThreshold: '',
     tracksSerials: false,
     warrantyMonths: '',
+    showOnline: false,
   });
   const [hasVariants, setHasVariants] = useState(false);
   const [variants, setVariants] = useState([]);
@@ -122,6 +124,7 @@ export default function NewProductPage() {
         reorderThreshold: Number(form.reorderThreshold || 0),
         tracksSerials: Boolean(form.tracksSerials),
         warrantyMonths: Number(form.warrantyMonths || 0),
+        showOnline: Boolean(form.showOnline),
         ...(sellsPacks && !hasVariants && !form.tracksSerials && packList.length > 0 ? { packs: packList, baseUnit: baseUnit.trim() || 'piece' } : {}),
         ...(hasVariants
           ? { variants: variantPayload }
@@ -281,6 +284,8 @@ export default function NewProductPage() {
         </div>
 
         <TrackingFields form={form} onChange={(name, value) => setForm((prev) => ({ ...prev, [name]: value }))} />
+
+        <ShowOnlineField form={form} onChange={(name, value) => setForm((prev) => ({ ...prev, [name]: value }))} />
 
         {form.tracksSerials && (
           <div className="rounded-lg border border-gray-200 p-4">

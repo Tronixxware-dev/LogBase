@@ -79,6 +79,7 @@ export default function SignupPage() {
     businessType: DEFAULT_BUSINESS_TYPE,
     businessEmail: '',
     ownerName: '',
+    phone: '',
     password: '',
     referralCode: '',
   });
@@ -144,6 +145,8 @@ export default function SignupPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    const digits = form.phone.replace(/\D/g, '');
+    if (!/^\+?[0-9\s\-()]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15) return setError('Enter your phone number (for example 08012345678)');
     if (!google) {
       if (form.password.length < 8) return setError('The password must be at least 8 characters');
       if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) return setError('The password must have at least one letter and one number');
@@ -156,6 +159,7 @@ export default function SignupPage() {
             credential: google.credential,
             businessName: form.businessName,
             businessType: form.businessType,
+            phone: form.phone,
             plan: chosenPlan,
             interval,
             referralCode: form.referralCode,
@@ -244,6 +248,8 @@ export default function SignupPage() {
           </div>
           <p className="mt-1.5 text-xs text-gray-500">{type.blurb}</p>
         </div>
+
+        <AuthField label="Phone number" icon="phone" type="tel" name="phone" value={form.phone} onChange={handleChange} required autoComplete="tel" inputMode="tel" placeholder="e.g. 08012345678" />
 
         {!google && (
           <>

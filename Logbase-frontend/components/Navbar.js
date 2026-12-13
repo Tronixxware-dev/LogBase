@@ -12,12 +12,12 @@ import { businessTypeOf } from '@/lib/businessTypes';
 import { useAlerts } from '@/lib/alerts';
 import { anyPolicyOn, settingsOf } from '@/lib/settings';
 
-// The LogBase mark: three stacked teal layers on a deep green tile.
+// The LogBase mark: three stacked teal layers on a deep green tile (a black tile inside the store app).
 // The size comes from className (for example "h-9 w-9").
 export function BrandMark({ className = 'h-9 w-9' }) {
   return (
     <svg viewBox="4 4 56 56" className={`shrink-0 ${className}`} role="img" aria-label="LogBase logo">
-      <rect x="4" y="4" width="56" height="56" rx="14" fill="#134e4a" />
+      <rect className="lb-tile" x="4" y="4" width="56" height="56" rx="14" fill="#000000" />
       <g transform="translate(32 33) scale(1.15) translate(-32 -33)" strokeWidth="2.5" strokeLinejoin="round">
         <path d="M32 33 51 42 32 51 13 42Z" fill="#0d9488" stroke="#0d9488" />
         <path d="M32 24 51 33 32 42 13 33Z" fill="#14b8a6" stroke="#14b8a6" />

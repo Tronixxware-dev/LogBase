@@ -7,6 +7,7 @@ import CategoryPicker from '@/components/CategoryPicker';
 import { useUser } from '@/components/UserProvider';
 import { useShops } from '@/lib/shops';
 import TrackingFields from '@/components/TrackingFields';
+import ShowOnlineField from '@/components/ShowOnlineField';
 import PacksEditor from '@/components/PacksEditor';
 import { Field, inputClass } from '@/components/ui';
 
@@ -132,6 +133,8 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
       )}
 
       <TrackingFields form={form} onChange={onChange} />
+
+      <ShowOnlineField form={form} onChange={onChange} />
     </div>
   );
 }

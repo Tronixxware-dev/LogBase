@@ -38,6 +38,7 @@ function formFromProduct(p) {
     reorderThreshold: p.reorderThreshold ?? 0,
     tracksSerials: Boolean(p.tracksSerials),
     warrantyMonths: p.warrantyMonths ?? 0,
+    showOnline: Boolean(p.showOnline),
     sellsPacks: (p.packs || []).length > 0,
     baseUnit: p.baseUnit || 'piece',
     packRows: packRowsFrom(p.packs),
@@ -121,6 +122,7 @@ export default function ProductDetailPage() {
       Number(form.reorderThreshold || 0) !== (product.reorderThreshold || 0) ||
       Boolean(form.tracksSerials) !== Boolean(product.tracksSerials) ||
       Number(form.warrantyMonths || 0) !== (product.warrantyMonths || 0) ||
+      Boolean(form.showOnline) !== Boolean(product.showOnline) ||
       packsKey(form.sellsPacks, form.packRows) !== JSON.stringify((product.packs || []).map((x) => ({ name: x.name, unitsPerPack: x.unitsPerPack, price: x.price }))) ||
       (form.sellsPacks && (form.baseUnit || 'piece').trim() !== (product.baseUnit || 'piece')) ||
       (!hasVariants && Number(form.quantity || 0) !== product.quantity));
@@ -249,6 +251,7 @@ export default function ProductDetailPage() {
           reorderThreshold: Number(form.reorderThreshold || 0),
           tracksSerials: Boolean(form.tracksSerials),
           warrantyMonths: Number(form.warrantyMonths || 0),
+          showOnline: Boolean(form.showOnline),
           packs: packList,
           baseUnit: form.sellsPacks ? (form.baseUnit || '').trim() || 'piece' : product.baseUnit || 'piece',
         };

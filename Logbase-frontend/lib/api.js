@@ -1446,3 +1446,24 @@ export async function getSharedReport(token) {
   }
   return data;
 }
+
+// The online shop (mylogbase.com/s/<link>): the owner's settings, and the public page anyone with the link sees.
+export function getOnlineShop() {
+  return apiRequest('/online-shop', { auth: true });
+}
+
+export function saveOnlineShop(payload) {
+  return apiRequest('/online-shop', { method: 'PUT', auth: true, body: payload });
+}
+
+// Opened by customers: no sign-in.
+export async function getPublicShop(slug) {
+  const res = await send(`${API_URL}/public/shop/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || 'This shop is not available');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
