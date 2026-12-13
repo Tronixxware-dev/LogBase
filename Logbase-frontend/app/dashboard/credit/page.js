@@ -8,6 +8,8 @@ import PageHeader from '@/components/PageHeader';
 import DataTable from '@/components/DataTable';
 import Avatar from '@/components/Avatar';
 import FilterBar from '@/components/FilterBar';
+import RemindButton from '@/components/RemindButton';
+import { isDue, reminderLabel } from '@/lib/reminders';
 import { Badge, EmptyState, ErrorBanner, ListTotal, LoadingState, cardClass } from '@/components/ui';
 
 // Customers who owe the business money (sales on credit or part paid), biggest debt first. Open one to record a payment.
@@ -18,6 +20,7 @@ export default function CreditPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [view, setView] = useState('owing');
+  const [remind, setRemind] = useState('all'); // 'all' or 'due' (not reminded for a week)
 
   useEffect(() => {
     listCustomers()
@@ -31,12 +34,18 @@ export default function CreditPage() {
   const totalOwed = owing.reduce((sum, c) => sum + c.balance, 0);
   const totalCredit = withCredit.reduce((sum, c) => sum - c.balance, 0);
 
+  const dueCount = useMemo(() => owing.filter(isDue).length, [owing]);
+
+  function reminded(update) {
+    setCustomers((list) => list.map((c) => (c._id === update._id ? { ...c, ...update } : c)));
+  }
+
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = view === 'owing' ? owing : withCredit;
+    const list = view === 'owing' ? (remind === 'due' ? owing.filter(isDue) : owing) : withCredit;
     if (!q) return list;
     return list.filter((c) => [c.name, c.phone].some((v) => v && String(v).toLowerCase().includes(q)));
-  }, [view, owing, withCredit, search]);
+  }, [view, remind, owing, withCredit, search]);
 
   const columns = [
     {
@@ -56,11 +65,25 @@ export default function CreditPage() {
       render: (c) =>
         c.balance > 0 ? <Badge tone="red">{formatMoney(c.balance)} owed</Badge> : <Badge tone="teal">{formatMoney(-c.balance)} credit</Badge>,
     },
+    ...(view === 'owing'
+      ? [
+          {
+            key: 'remind',
+            label: 'Reminder',
+            render: (c) => (
+              <span className="flex flex-wrap items-center gap-2">
+                <RemindButton customer={c} onReminded={reminded} compact />
+                <span className={`text-xs ${isDue(c) ? 'text-amber-700' : 'text-gray-500'}`}>{reminderLabel(c)}</span>
+              </span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <>
-      <PageHeader title="Credit" subtitle="Customers who owe you money, and customers with store credit. Open a customer to record a payment." />
+      <PageHeader title="Credit" subtitle="Customers who owe you money, and customers with store credit. Tap Remind to send a reminder on WhatsApp, or open a customer to record a payment." />
       <ErrorBanner message={error} />
 
       {!loading && (
@@ -96,6 +119,20 @@ export default function CreditPage() {
                 { value: 'credit', label: 'Holding store credit' },
               ],
             },
+            ...(view === 'owing'
+              ? [
+                  {
+                    key: 'remind',
+                    label: 'Reminders',
+                    value: remind,
+                    onChange: setRemind,
+                    options: [
+                      { value: 'all', label: 'Everyone' },
+                      { value: 'due', label: `Not reminded this week (${dueCount})` },
+                    ],
+                  },
+                ]
+              : []),
           ]}
         />
       )}

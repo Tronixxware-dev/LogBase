@@ -1,5 +1,8 @@
 // The tailor's words and sums: the measurements a tailor takes, and the totals of an order.
 
+import { formatDate, formatMoney } from '@/lib/format';
+import { whatsappLink } from '@/lib/receipt';
+
 // Every measurement a tailor might take, grouped, for the "add a measurement" buttons. A tailor can also type their own.
 export const MEASURE_GROUPS = [
   {
@@ -54,4 +57,34 @@ export function rowsFor(names, known = []) {
 // The filled boxes only, ready to send
 export function filledRows(rows) {
   return (rows || []).filter((r) => r.name.trim() && String(r.value).trim()).map((r) => ({ name: r.name.trim(), value: String(r.value).trim() }));
+}
+
+// The WhatsApp message that fits where a tailor order is, for the "tell the customer" button on the order.
+export function whatsappMessage(order, businessName) {
+  const name = (order.customerName || '').split(' ')[0] || 'there';
+  const sign = businessName ? `\n\nThank you,\n${businessName}` : '\n\nThank you.';
+  const balance = order.balance > 0 ? `\nBalance to pay: ${formatMoney(order.balance)}` : '';
+  const what = piecesText(order.pieces);
+  const outfit = what ? `${order.code} (${what})` : order.code;
+  const next = (order.fittings || []).filter((f) => f.status === 'scheduled' && new Date(f.at) >= new Date()).sort((a, b) => new Date(a.at) - new Date(b.at))[0];
+
+  switch (order.status) {
+    case 'cutting':
+    case 'sewing':
+      return { label: 'Tell the customer work has started', text: `Hello ${name}, we have started work on your outfit ${outfit}.${order.dueDate ? ` It will be ready on ${formatDate(order.dueDate)}.` : ''}${sign}` };
+    case 'fitting':
+      return { label: 'Invite the customer for a fitting', text: `Hello ${name}, your outfit ${outfit} is ready for a fitting.${next ? ` Please come on ${formatDate(next.at)}.` : ' Please come in when you can.'}${sign}` };
+    case 'finishing':
+      return { label: 'Tell the customer it is nearly ready', text: `Hello ${name}, your outfit ${outfit} is being finished and will be ready soon.${order.dueDate ? ` Promised: ${formatDate(order.dueDate)}.` : ''}${sign}` };
+    case 'ready':
+      return { label: 'Tell the customer it is ready', text: `Hello ${name}, your outfit ${outfit} is ready for pick-up.${balance}\nPlease bring your slip.${sign}` };
+    case 'delivered':
+      return { label: 'Send a thank-you', text: `Hello ${name}, thank you for choosing us. We hope you enjoy your outfit ${order.code}.${sign}` };
+    default:
+      return { label: 'Message the customer', text: `Hello ${name}, we have received your order ${outfit}.${order.dueDate ? ` It will be ready on ${formatDate(order.dueDate)}.` : ''}${balance}${sign}` };
+  }
+}
+
+export function whatsappUrlFor(order, businessName) {
+  return whatsappLink(order.customerPhone, whatsappMessage(order, businessName).text);
 }

@@ -364,6 +364,11 @@ export function createProduct(payload) {
   return apiRequest('/products', { method: 'POST', body: payload, auth: true });
 }
 
+// Tronixx (the AI helper): reads a message / photos and returns product drafts. Nothing is saved by this call.
+export function askTronixx({ message, images, history }) {
+  return apiRequest('/tronixx/products', { method: 'POST', auth: true, body: { message, images, history }, timeoutMs: 70000 });
+}
+
 export function updateProduct(id, payload) {
   return apiRequest(`/products/${id}`, { method: 'PUT', body: payload, auth: true });
 }
@@ -1094,6 +1099,56 @@ export function markAllNotificationsRead() {
 
 export function getNotificationPrefs() {
   return apiRequest('/notifications/preferences', { auth: true });
+}
+
+// Staff performance: who sold what, flags and commission (the administrator only)
+export function getStaffPerformance({ from, to } = {}) {
+  return apiRequest(`/staff-performance${query({ from, to })}`, { auth: true });
+}
+
+export function markCustomerReminded(id) {
+  return apiRequest(`/customers/${id}/reminded`, { method: 'POST', auth: true });
+}
+
+export function getExpiry(days = 30) {
+  return apiRequest(`/expiry${query({ days })}`, { auth: true });
+}
+
+export function getSellFirst() {
+  return apiRequest('/expiry/next', { auth: true });
+}
+
+export function getInsights(days = 30) {
+  return apiRequest(`/insights${query({ days })}`, { auth: true });
+}
+
+export function setStaffCommission(userId, percent) {
+  return apiRequest('/staff-performance/commission', { method: 'PUT', auth: true, body: { userId, percent } });
+}
+
+export function saveCommissionBasis(basis) {
+  return apiRequest('/staff-performance/settings', { method: 'PUT', auth: true, body: { basis } });
+}
+
+// Phone alerts (push) and the end-of-day report
+export function registerPushToken({ token, platform }) {
+  return apiRequest('/notifications/push-token', { method: 'POST', auth: true, body: { token, platform } });
+}
+
+export function removePushToken(token) {
+  return apiRequest('/notifications/push-token', { method: 'DELETE', auth: true, body: { token } });
+}
+
+export function getDailyReportSettings() {
+  return apiRequest('/notifications/daily-report', { auth: true });
+}
+
+export function saveDailyReportSettings(payload) {
+  return apiRequest('/notifications/daily-report', { method: 'PUT', auth: true, body: payload });
+}
+
+export function sendDailyReportNow() {
+  return apiRequest('/notifications/daily-report/test', { method: 'POST', auth: true, body: {} });
 }
 
 export function saveNotificationPrefs(payload) {

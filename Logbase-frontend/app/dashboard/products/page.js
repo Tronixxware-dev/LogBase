@@ -14,6 +14,7 @@ import PageHeader from '@/components/PageHeader';
 import DataTable from '@/components/DataTable';
 import FilterBar from '@/components/FilterBar';
 import { stockInPacks } from '@/lib/packs';
+import { TRONIXX_ON } from '@/lib/tronixx';
 import { unitWord } from '@/lib/packs';
 import {
   ErrorBanner,
@@ -276,7 +277,16 @@ export default function ProductsPage() {
       <PageHeader
         title="Products"
         subtitle="Your products and how many of each are in stock."
-        action={can('manageProducts') ? <PrimaryLink href="/dashboard/products/new">+ Add product</PrimaryLink> : undefined}
+        action={
+          can('manageProducts') ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {TRONIXX_ON && <Link href="/dashboard/tronixx" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50 active:scale-[0.98]">
+                <Icon name="sparkle" className="h-4 w-4" /> Ask Tronixx
+              </Link>}
+              <PrimaryLink href="/dashboard/products/new">+ Add product</PrimaryLink>
+            </div>
+          ) : undefined
+        }
       />
       {/* useSearchParams needs a Suspense boundary in Next 16 */}
       <Suspense fallback={<LoadingState label="Loading products…" />}>

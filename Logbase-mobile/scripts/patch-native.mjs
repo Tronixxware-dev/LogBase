@@ -17,6 +17,11 @@ if (existsSync(manifestPath)) {
     ['android.hardware.camera.autofocus', '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />'],
     // Face / fingerprint check for the app lock
     ['android.permission.USE_BIOMETRIC', '<uses-permission android:name="android.permission.USE_BIOMETRIC" />'],
+    // Speaking to Tronixx (the speech-recognition plugin adds RECORD_AUDIO itself; this lets Android 11+ find the phone's speech service)
+    // Phone alerts (Android 13 and newer ask the person before showing them)
+    ['android.permission.POST_NOTIFICATIONS', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'],
+    ['android.permission.RECORD_AUDIO', '<uses-permission android:name="android.permission.RECORD_AUDIO" />'],
+    ['android.speech.RecognitionService', '<queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>'],
   ];
   const missing = lines.filter(([needle]) => !xml.includes(needle)).map(([, line]) => `    ${line}`);
   if (missing.length > 0) {
@@ -35,6 +40,8 @@ if (existsSync(plistPath)) {
   const entries = [
     ['NSCameraUsageDescription', '<string>LogBase uses the camera to scan barcodes and to take photos of your products.</string>'],
     ['NSFaceIDUsageDescription', '<string>LogBase uses Face ID to unlock the app when you turn on the app lock.</string>'],
+    ['NSMicrophoneUsageDescription', '<string>LogBase uses the microphone so you can speak to Tronixx instead of typing.</string>'],
+    ['NSSpeechRecognitionUsageDescription', '<string>LogBase turns what you say to Tronixx into text so it can add your products.</string>'],
     ['NSPhotoLibraryUsageDescription', '<string>LogBase lets you choose photos of your products, your logo and your receipts.</string>'],
     // the app only uses the encryption that comes with iOS (HTTPS), so the export-compliance question is answered with "no"
     ['ITSAppUsesNonExemptEncryption', '<false/>'],
@@ -48,6 +55,38 @@ if (existsSync(plistPath)) {
     console.log(`iPhone: added ${missing.length} line(s) to Info.plist`);
   } else {
     console.log('iPhone: Info.plist already has them');
+  }
+}
+
+// Phone alerts on iPhone: the app needs the Push Notifications entitlement (and the same capability switched on for the
+// app's ID at developer.apple.com), and permission to wake up for them.
+const entitlementsPath = join(root, 'ios', 'App', 'App', 'App.entitlements');
+if (existsSync(plistPath)) {
+  if (!existsSync(entitlementsPath)) {
+    writeFileSync(
+      entitlementsPath,
+      '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>\n</dict>\n</plist>\n'
+    );
+    console.log('iPhone: created App.entitlements (push notifications)');
+  }
+  let p = readFileSync(plistPath, 'utf8');
+  if (!p.includes('<key>UIBackgroundModes</key>')) {
+    const at = p.lastIndexOf('</dict>');
+    p = `${p.slice(0, at)}\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>remote-notification</string>\n\t</array>\n${p.slice(at)}`;
+    writeFileSync(plistPath, p);
+    console.log('iPhone: allowed the app to wake up for alerts');
+  }
+}
+const pbxForPush = join(root, 'ios', 'App', 'App.xcodeproj', 'project.pbxproj');
+if (existsSync(pbxForPush)) {
+  const pbx = readFileSync(pbxForPush, 'utf8');
+  if (!pbx.includes('CODE_SIGN_ENTITLEMENTS')) {
+    // the app's own build settings (Debug and Release) are the ones that name the app's bundle id
+    const next = pbx.replace(/(\t+)(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/g, '$1CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n$1$2');
+    if (next !== pbx) {
+      writeFileSync(pbxForPush, next);
+      console.log('iPhone: switched on the push notifications entitlement');
+    }
   }
 }
 

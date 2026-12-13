@@ -8,6 +8,8 @@ import { userCan } from '@/lib/permissions';
 import { settingsOf } from '@/lib/settings';
 import { LogoLoader } from '@/components/LogoLoader';
 import { clearAppLock } from '@/lib/appLock';
+import { hideSplash } from '@/lib/nativeSplash';
+import { stopPush } from '@/lib/push';
 
 const UserContext = createContext(null);
 
@@ -56,6 +58,11 @@ export function UserProvider({ children }) {
     };
   }, [router, attempt]);
 
+  // the account is loaded: the app's first real screen is ready, so the launch picture can fade away
+  useEffect(() => {
+    if (user) hideSplash();
+  }, [user]);
+
   // Signing out keeps sales that are still waiting to be sent on this phone; tell the person before they leave them.
   const logout = useCallback(async () => {
     try {
@@ -71,6 +78,7 @@ export function UserProvider({ children }) {
     } catch {
       // the saved-sales store could not be read: do not block signing out
     }
+    await stopPush(); // this phone stops getting this person's alerts (needs the sign-in, so before it is cleared)
     clearAppLock(); // the PIN belongs to the person who set it
     clearToken();
     router.replace('/login');

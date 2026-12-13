@@ -42,6 +42,14 @@ export default function ReceiptPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  // arrived straight after recording the sale (?new=1): offer to send it to the customer
+  const [justSold, setJustSold] = useState(false);
+
+  useEffect(() => {
+    try {
+      setJustSold(new URLSearchParams(window.location.search).get('new') === '1');
+    } catch {}
+  }, []);
 
   useEffect(() => {
     getSale(id)
@@ -147,8 +155,22 @@ export default function ReceiptPage() {
   return (
     <div className="mx-auto max-w-xl">
       <div className="mb-5 print:hidden">
-        <Link href={`/dashboard/sales/${id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary">
-          ← Back to sale
+        {justSold && (
+          <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+            <p className="text-sm font-semibold text-green-900">Sale recorded{receipt && receipt.customerName ? ` for ${receipt.customerName}` : ''}</p>
+            <p className="mt-0.5 text-sm text-green-800">Send the customer their receipt now.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <ActionButton primary onClick={sendOnWhatsApp} disabled={busy}>
+                {busy ? 'Preparing…' : 'Send receipt on WhatsApp'}
+              </ActionButton>
+              <Link href="/dashboard/sales/new" className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                Record another sale
+              </Link>
+            </div>
+          </div>
+        )}
+        <Link href={justSold ? '/dashboard/sales' : `/dashboard/sales/${id}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary">
+          {justSold ? '← Back to sales' : '← Back to sale'}
         </Link>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <ActionButton primary onClick={() => window.print()}>

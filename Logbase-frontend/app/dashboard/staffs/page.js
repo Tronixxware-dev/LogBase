@@ -17,6 +17,7 @@ import {
 } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { PERMISSIONS, PRESETS, DEFAULT_STAFF_PERMISSIONS } from '@/lib/permissions';
+import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import Avatar from '@/components/Avatar';
 import {
@@ -755,6 +756,7 @@ export default function StaffsPage() {
       <PageHeader
         title="Staffs"
         subtitle="Add staffs, give each a role, and tick exactly what they may do. You can change it any time, and it applies straight away."
+        action={<Link href="/dashboard/staff-performance" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50">Performance &amp; commission</Link>}
       />
 
       <ErrorBanner message={error} />

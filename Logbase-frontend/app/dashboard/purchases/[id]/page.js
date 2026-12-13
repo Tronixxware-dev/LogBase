@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { assignPurchaseSupplier, getPurchase, listSuppliers } from '@/lib/api';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { describePhone } from '@/lib/phone';
 import { purchasePayment } from '@/lib/payables';
 import { useUser } from '@/components/UserProvider';
@@ -225,6 +225,7 @@ export default function PurchaseDetailPage() {
             </Detail>
           )}
           <Detail label="Batch number" icon="tag" color="amber">{purchase.batchNumber}</Detail>
+          <Detail label="Expiry date" icon="calendar" color="rose">{purchase.expiryDate ? formatDate(purchase.expiryDate) : null}</Detail>
           <Detail label="Purchased by" icon="user" color="sky">{purchase.purchasedBy}</Detail>
           <Detail label="Recorded" icon="calendar" color="violet">{formatDateTime(purchase.createdAt)}</Detail>
         </DetailGrid>

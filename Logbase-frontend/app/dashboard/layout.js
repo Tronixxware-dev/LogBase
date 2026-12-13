@@ -12,6 +12,7 @@ import LayoutDebug from '@/components/LayoutDebug';
 import AppLock from '@/components/AppLock';
 import BottomTabs from '@/components/BottomTabs';
 import PullToRefresh from '@/components/PullToRefresh';
+import PushSetup from '@/components/PushSetup';
 
 // Wraps EVERY page under /dashboard: login check + left sidebar + top bar + page container.
 // RoleGuard keeps staffs on the few pages they are allowed to use.
@@ -31,6 +32,7 @@ export default function DashboardLayout({ children }) {
           <TopBar />
           <main className="app-main mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
             <OfflineStatus />
+            <PushSetup />
             <BillingBanner />
             <PageTransition>
               <RoleGuard>

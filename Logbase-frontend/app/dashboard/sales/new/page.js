@@ -4,8 +4,8 @@ import { notifySuccess } from '@/lib/feedback';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { listProducts, listCustomers, createCustomer, createSale, availableSerials } from '@/lib/api';
-import { formatMoney, variantLabel } from '@/lib/format';
+import { listProducts, listCustomers, createCustomer, createSale, availableSerials, getSellFirst } from '@/lib/api';
+import { formatDate, formatMoney, variantLabel } from '@/lib/format';
 import { useUser } from '@/components/UserProvider';
 import { SYNC_NOW_EVENT } from '@/components/OfflineStatus';
 import { forShop, getActiveShopId } from '@/lib/shopStorage';
@@ -63,6 +63,10 @@ export default function NewSalePage() {
   const madeAt = useRef(null);
   // the IMEI / serial numbers on the shelf for each tracked product (offered while typing)
   const [onShelf, setOnShelf] = useState({});
+  // the batch to sell first for each product that has an expiry date (best effort: nothing breaks if it cannot be loaded)
+  const [sellFirst, setSellFirst] = useState({});
+  // after a sale, open its receipt so it can be sent to the customer on WhatsApp (remembered on this device)
+  const [openReceipt, setOpenReceipt] = useState(true);
 
   useEffect(() => {
     Promise.all([listProducts(), listCustomers()])
@@ -71,6 +75,18 @@ export default function NewSalePage() {
         setCustomers(customersData.customers || []);
       })
       .catch((err) => setError(err.message));
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('logbase.openReceipt') === 'no') setOpenReceipt(false);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    getSellFirst()
+      .then((data) => setSellFirst((data && data.next) || {}))
+      .catch(() => {});
   }, []);
 
   // Coming from "Save and record a sale" on the Add product page: that product is already chosen on the first line.
@@ -289,7 +305,7 @@ export default function NewSalePage() {
         router.push('/dashboard/approvals');
       } else {
         notifySuccess('Sale recorded', customer && customer.name ? `Sold to ${customer.name}` : 'Your sale is saved');
-        router.push('/dashboard/sales');
+        router.push(openReceipt && result && result.sale && result.sale._id ? `/dashboard/sales/${result.sale._id}/receipt?new=1` : '/dashboard/sales');
       }
     } catch (err) {
       if (err.offline) {
@@ -440,7 +456,16 @@ export default function NewSalePage() {
                       No photo
                     </div>
                   )}
-                  <p className="text-sm text-gray-600">{product.name}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-600">{product.name}</p>
+                    {sellFirst[product._id] && (
+                      <p className={`mt-0.5 text-xs font-medium ${sellFirst[product._id].daysLeft < 0 ? 'text-red-600' : sellFirst[product._id].daysLeft <= 14 ? 'text-amber-700' : 'text-gray-500'}`}>
+                        {sellFirst[product._id].daysLeft < 0 ? 'Some of this has expired. Do not sell it. ' : 'Sell first: '}
+                        {sellFirst[product._id].batchNumber ? `batch ${sellFirst[product._id].batchNumber}, ` : ''}
+                        {sellFirst[product._id].daysLeft < 0 ? `expired ${formatDate(sellFirst[product._id].expiryDate)}` : `expires ${formatDate(sellFirst[product._id].expiryDate)}`}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -895,6 +920,21 @@ export default function NewSalePage() {
           <Avatar name={user.name} photoUrl={user.photoUrl} size="xs" />
           <span className="font-medium text-gray-700">{user.name}</span>
         </p>
+
+        <label className="flex items-center gap-2 text-sm text-gray-600">
+          <input
+            type="checkbox"
+            checked={openReceipt}
+            onChange={(e) => {
+              setOpenReceipt(e.target.checked);
+              try {
+                window.localStorage.setItem('logbase.openReceipt', e.target.checked ? 'yes' : 'no');
+              } catch {}
+            }}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          Open the receipt after saving, to send it on WhatsApp
+        </label>
 
         <button
           type="submit"

@@ -2,6 +2,7 @@
 // the top bar and the quick-search (Ctrl + K), so they always agree.
 
 import { DEFAULT_BUSINESS_TYPE, hasFeature } from '@/lib/businessTypes';
+import { TRONIXX_ON } from '@/lib/tronixx';
 
 // Same structure as the Paystack dashboard: a few top-level items, then a collapsible section with its
 // own label. Each item says which permissions show it (any one of them is enough); the owner has all of them.
@@ -98,6 +99,8 @@ export const productLinks = [
   // products and stock are one page: anyone who may see stock sees the list, only managers can add or edit
   { href: '/dashboard/products', label: 'Products', icon: 'products', perms: ['viewStock', 'manageProducts'], feature: 'products', typeLabels: { repair: 'Spare parts', tailor: 'Fabric & ready-made' } },
   // stock sent between stores
+  // the AI helper that adds products from a message, voice or photo
+  { href: '/dashboard/tronixx', label: 'Tronixx', icon: 'sparkle', perms: ['manageProducts'], feature: TRONIXX_ON ? 'products' : 'never' },
   { href: '/dashboard/transfers', label: 'Transfers', icon: 'transfer', perms: ['adjustStock', 'manageProducts', 'managePurchases', 'viewStock', 'viewInsights'], feature: 'products' },
   { href: '/dashboard/categories', label: 'Categories', icon: 'categories', perms: ['manageProducts'], feature: 'products' },
   {
@@ -108,6 +111,10 @@ export const productLinks = [
     feature: 'products',
   },
   { href: '/dashboard/adjust-stock', label: 'Adjust stock', icon: 'adjust', perms: ['adjustStock'], feature: 'products' },
+  // walk the shelves with the scanner and see what is short or extra
+  { href: '/dashboard/stock-count', label: 'Stock count', icon: 'scan', perms: ['adjustStock'], feature: 'products' },
+  // goods that have expired or are about to (from the expiry dates typed on purchases)
+  { href: '/dashboard/expiry', label: 'Expiry dates', icon: 'calendar', perms: ['adjustStock', 'manageProducts', 'managePurchases'], feature: 'products' },
   // for the business types that have Sales, Purchases is Sales > Buy
   { href: '/dashboard/purchases', label: 'Purchases', icon: 'purchases', perms: ['managePurchases'], feature: 'products', unlessFeature: 'sales' },
   // suppliers, what is owed to them and what was paid are for the administrator only

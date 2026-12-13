@@ -12,6 +12,9 @@ import { normalizeSerial } from '@/lib/serials';
 // IMEIs are printed as Code 128 (sometimes Code 39) or as a QR code. EAN / UPC are the product barcode, so skip them.
 const FORMATS = ['code_128', 'code_39', 'code_93', 'codabar', 'itf', 'qr_code', 'data_matrix'];
 
+// The barcode on a product's packaging (EAN / UPC), used when counting stock or finding a product. Same readers plus the shop barcodes.
+const PRODUCT_FORMATS = [...FORMATS, 'ean_13', 'ean_8', 'upc_a', 'upc_e'];
+
 // "IMEI: 356938035643809" or a bare number -> the number. Anything that is not a valid serial -> null.
 export function pickSerial(raw) {
   const text = String(raw || '').trim();
@@ -20,11 +23,12 @@ export function pickSerial(raw) {
   return normalizeSerial(text);
 }
 
-async function makeDetector() {
+async function makeDetector(kind) {
+  const wanted = kind === 'product' ? PRODUCT_FORMATS : FORMATS;
   if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
     try {
       const supported = await window.BarcodeDetector.getSupportedFormats();
-      const formats = FORMATS.filter((f) => supported.includes(f));
+      const formats = wanted.filter((f) => supported.includes(f));
       if (formats.length > 0) return new window.BarcodeDetector({ formats });
     } catch {
       // fall through to the WebAssembly reader
@@ -34,7 +38,7 @@ async function makeDetector() {
   mod.setZXingModuleOverrides({
     locateFile: (path, prefix) => (path.endsWith('.wasm') ? '/zxing_reader.wasm' : prefix + path),
   });
-  return new mod.BarcodeDetector({ formats: FORMATS });
+  return new mod.BarcodeDetector({ formats: wanted });
 }
 
 function beep() {
@@ -72,12 +76,15 @@ function cameraError(err) {
   return 'The camera could not be started. You can still type the number.';
 }
 
-function ScannerDialog({ onClose, onScan, continuous, title }) {
+// kind: 'serial' (an IMEI / serial number, the default) or 'product' (the barcode on a product's packaging).
+// In continuous mode `onScan` may return a short text: it is shown under the camera ("Added Tecno Spark: 3").
+function ScannerDialog({ onClose, onScan, continuous, title, kind = 'serial' }) {
   const videoRef = useRef(null);
   const onScanRef = useRef(onScan);
   const [status, setStatus] = useState('starting'); // starting | scanning | error
   const [message, setMessage] = useState('');
   const [scanned, setScanned] = useState([]);
+  const [feedback, setFeedback] = useState('');
   const [torch, setTorch] = useState({ available: false, on: false });
   const trackRef = useRef(null);
 
@@ -134,7 +141,7 @@ function ScannerDialog({ onClose, onScan, continuous, title }) {
 
       let detector;
       try {
-        detector = await makeDetector();
+        detector = await makeDetector(kind);
       } catch {
         if (!stopped) {
           setStatus('error');
@@ -153,13 +160,14 @@ function ScannerDialog({ onClose, onScan, continuous, title }) {
           try {
             const found = await detector.detect(video);
             for (const code of found) {
-              const serial = pickSerial(code.rawValue);
+              const serial = kind === 'product' ? String(code.rawValue || '').trim().slice(0, 80) : pickSerial(code.rawValue);
               if (!serial) continue;
               const now = Date.now();
-              if (recent.has(serial) && now - recent.get(serial) < 4000) continue;
+              if (recent.has(serial) && now - recent.get(serial) < (kind === 'product' ? 1500 : 4000)) continue; // counting identical items needs a shorter gap
               recent.set(serial, now);
               beep();
-              onScanRef.current(serial);
+              const reply = onScanRef.current(serial);
+              if (continuous && typeof reply === 'string') setFeedback(reply);
               if (continuous) {
                 setScanned((list) => (list.includes(serial) ? list : [serial, ...list]));
               } else {
@@ -184,7 +192,7 @@ function ScannerDialog({ onClose, onScan, continuous, title }) {
       if (timer) clearTimeout(timer);
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
-  }, [continuous, onClose]);
+  }, [continuous, onClose, kind]);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -230,8 +238,9 @@ function ScannerDialog({ onClose, onScan, continuous, title }) {
       </div>
 
       <div className="mx-auto w-full max-w-xl px-4 pb-5 pt-3 text-center">
-        {status === 'scanning' && <p className="text-sm" style={{ opacity: 0.85 }}>Point the camera at the IMEI barcode on the box or under the phone&apos;s battery or SIM tray.</p>}
-        {continuous && scanned.length > 0 && (
+        {status === 'scanning' && <p className="text-sm" style={{ opacity: 0.85 }}>{kind === 'product' ? 'Point the camera at the barcode on the product.' : 'Point the camera at the IMEI barcode on the box or under the phone&apos;s battery or SIM tray.'}</p>}
+        {continuous && feedback && <p className="mt-2 text-sm font-medium" style={{ color: '#5eead4' }}>{feedback}</p>}
+        {continuous && !feedback && scanned.length > 0 && (
           <p className="mt-2 text-sm font-medium" style={{ color: '#5eead4' }}>
             Added {scanned.length}: <span className="font-mono">{scanned[0]}</span>
           </p>
@@ -248,7 +257,7 @@ function ScannerDialog({ onClose, onScan, continuous, title }) {
 
 // A "Scan" button that opens the camera. `onScan(serial)` is called with each IMEI / serial read.
 // With `continuous` the camera stays open so a whole box of phones can be scanned in one go.
-export function ScanButton({ onScan, continuous = false, disabled = false, label = 'Scan', title = 'Scan IMEI / serial number', className = '' }) {
+export function ScanButton({ onScan, continuous = false, disabled = false, label = 'Scan', title = 'Scan IMEI / serial number', className = '', kind = 'serial' }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   return (
@@ -264,7 +273,7 @@ export function ScanButton({ onScan, continuous = false, disabled = false, label
         {label}
       </button>
       {/* a portal keeps the full-screen camera out of any animated page wrapper (a transformed parent would shrink "fixed") */}
-      {open && createPortal(<ScannerDialog onClose={close} onScan={onScan} continuous={continuous} title={title} />, document.body)}
+      {open && createPortal(<ScannerDialog onClose={close} onScan={onScan} continuous={continuous} title={title} kind={kind} />, document.body)}
     </>
   );
 }

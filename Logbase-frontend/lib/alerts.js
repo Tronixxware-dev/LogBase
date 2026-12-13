@@ -90,5 +90,10 @@ export const ALERT_STYLE = {
   stockAdjustments: { icon: 'adjust', chip: 'bg-sky-50 text-sky-700' },
   transfers: { icon: 'transfer', chip: 'bg-teal-50 text-teal-700' },
   jobReady: { icon: 'check', chip: 'bg-teal-50 text-teal-700' },
+  dailyReport: { icon: 'clock', chip: 'bg-amber-50 text-amber-700' },
+  bigSale: { icon: 'naira', chip: 'bg-green-50 text-green-700' },
+  expiry: { icon: 'calendar', chip: 'bg-red-50 text-red-700' },
+  nudge: { icon: 'sparkle', chip: 'bg-violet-50 text-violet-700' },
+  weekly: { icon: 'overview', chip: 'bg-sky-50 text-sky-700' },
 };
 export const DEFAULT_ALERT_STYLE = { icon: 'bell', chip: 'bg-gray-100 text-gray-600' };

@@ -7,6 +7,8 @@ import { useParams } from 'next/navigation';
 import { getCustomer, recordCustomerPayment } from '@/lib/api';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { useUser } from '@/components/UserProvider';
+import RemindButton from '@/components/RemindButton';
+import { reminderLabel } from '@/lib/reminders';
 import PageHeader from '@/components/PageHeader';
 import DataTable from '@/components/DataTable';
 import { PersonChip } from '@/components/Avatar';
@@ -123,6 +125,12 @@ export default function CustomerDetailPage() {
               <Link href={`/dashboard/customers/${id}/statement`} className="text-sm font-medium text-primary hover:underline">
                 View statement
               </Link>
+              {customer.balance > 0 && (
+                <div className="mt-2 flex flex-col items-end gap-1">
+                  <RemindButton customer={customer} onReminded={(u) => setCustomer((c) => ({ ...c, ...u }))} />
+                  <span className="text-xs text-gray-500">{reminderLabel(customer)}</span>
+                </div>
+              )}
             </div>
           ) : undefined
         }

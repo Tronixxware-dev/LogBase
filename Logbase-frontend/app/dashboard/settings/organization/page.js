@@ -31,6 +31,7 @@ function OrganizationForm() {
   const [address, setAddress] = useState(org.address);
   const [website, setWebsite] = useState(org.website);
   const [taxId, setTaxId] = useState(org.taxId);
+  const [paymentDetails, setPaymentDetails] = useState(org.paymentDetails || '');
   const [receipt, setReceipt] = useState(org.receipt);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,7 +51,7 @@ function OrganizationForm() {
     if (!name.trim()) return setError('The business name cannot be empty');
     setSaving(true);
     try {
-      const data = await saveOrganization({ name, phone, address, website, taxId, receipt });
+      const data = await saveOrganization({ name, phone, address, website, taxId, paymentDetails, receipt });
       adopt(data.settings);
       setSaved(true);
       notifySuccess('Business details saved', 'Receipts and slips use them from now on');
@@ -156,6 +157,11 @@ function OrganizationForm() {
               <Field label="Tax number (optional)" hint="Printed on receipts when you add one.">
                 <input type="text" value={taxId} maxLength={40} onChange={(e) => { setTaxId(e.target.value); setSaved(false); }} className={inputClass} />
               </Field>
+              <div className="sm:col-span-2">
+                <Field label="How customers pay you (optional)" hint={`${paymentDetails.length}/300. Your bank name, account number and account name. It is added to the debt reminders you send on WhatsApp.`}>
+                  <textarea value={paymentDetails} maxLength={300} rows={2} onChange={(e) => { setPaymentDetails(e.target.value); setSaved(false); }} placeholder="GTBank, 0123456789, Your Business Name" className={inputClass} />
+                </Field>
+              </div>
             </div>
           </SettingsSection>
 

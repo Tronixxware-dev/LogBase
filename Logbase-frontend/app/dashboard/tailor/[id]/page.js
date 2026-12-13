@@ -28,9 +28,10 @@ import {
 import { formatDate, formatDateTime, formatMoney, variantLabel } from '@/lib/format';
 import { describePhone } from '@/lib/phone';
 import { TAILOR_STATUSES, dayInputValue } from '@/lib/jobs';
-import { UNITS, pieceLine, unitShort } from '@/lib/tailor';
+import { UNITS, pieceLine, unitShort, whatsappMessage, whatsappUrlFor } from '@/lib/tailor';
 import { useUser } from '@/components/UserProvider';
 import PageHeader from '@/components/PageHeader';
+import { Icon } from '@/components/Icons';
 import { forShop } from '@/lib/shopStorage';
 import { Detail, DetailCard, DetailGrid, MoneyStrip } from '@/components/DetailParts';
 import { HistoryList, JobStatusBadge, PaymentForm, PaymentsList, SectionCard, StatusButtons } from '@/components/JobParts';
@@ -40,7 +41,7 @@ import { ErrorBanner, Field, LoadingState, cardClass, inputClass, primaryButtonC
 export default function TailorOrderPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { can, isOwner } = useUser();
+  const { can, isOwner, user } = useUser();
   const canWrite = can('recordSales');
 
   const [order, setOrder] = useState(null);
@@ -161,6 +162,19 @@ export default function TailorOrderPage() {
           <p className="text-sm text-gray-600">
             {open ? 'You can look at this order but not change it.' : `Delivered on ${formatDateTime(order.deliveredAt)}. A delivered order is final.`}
           </p>
+        )}
+        {canWrite && order.customerPhone && (
+          <div className="mt-4">
+            <a
+              href={whatsappUrlFor(order, user?.businessName)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 px-3.5 py-2 text-sm font-medium text-green-800 transition hover:bg-green-100"
+            >
+              <Icon name="send" className="h-4 w-4" />
+              {whatsappMessage(order, user?.businessName).label} on WhatsApp
+            </a>
+          </div>
         )}
         <div className="mt-5 border-t border-gray-100 pt-4">
           <HistoryList history={order.history} statuses={TAILOR_STATUSES} />

@@ -30,7 +30,7 @@ let lineCounter = 0;
 function newLine(productId = '') {
   lineCounter += 1;
   // serials: IMEI / serial numbers received (optional, only for tracked products); with colours they live in each pick
-  return { key: lineCounter, productId, quantity: 1, unit: '', cost: '', picks: {}, serials: [] };
+  return { key: lineCounter, productId, quantity: 1, unit: '', cost: '', picks: {}, serials: [], expiry: '' };
 }
 
 export default function NewPurchasePage() {
@@ -104,6 +104,7 @@ export default function NewPurchasePage() {
             costPricePerUnit:
               pick?.cost !== undefined && pick.cost !== '' ? Number(pick.cost) : Number(costFor(product, v)) || 0,
             serials,
+            expiryDate: line.expiry || undefined,
           };
         })
         .filter((item) => item.quantity > 0);
@@ -116,6 +117,7 @@ export default function NewPurchasePage() {
         quantity: serials ? serials.length : piecesFor(line.quantity, line.unit, product.packs),
         costPricePerUnit: Number(line.cost) || 0,
         serials,
+        expiryDate: line.expiry || undefined,
       },
     ];
   }
@@ -413,6 +415,12 @@ export default function NewPurchasePage() {
                   hint="Enter one for every unit received, or leave this empty. Recording them lets you look each unit up later and sell it with a warranty."
                 >
                   <SerialsInput value={line.serials} onChange={(serials) => updateLine(line.key, { serials })} />
+                </Field>
+              )}
+
+              {product && (
+                <Field label="Expiry date (optional)" hint="For food, drinks, medicine or cosmetics. LogBase warns you before these goods expire and shows which batch to sell first.">
+                  <input type="date" value={line.expiry || ''} onChange={(e) => updateLine(line.key, { expiry: e.target.value })} className={inputClass} />
                 </Field>
               )}
 

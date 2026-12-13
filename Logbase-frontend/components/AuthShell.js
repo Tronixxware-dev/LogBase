@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/Icons';
 import { BrandMark } from '@/components/Navbar';
 import { ThemeIconButton } from '@/components/ThemeToggle';
 import { useNativeApp } from '@/lib/nativeApp';
+import { hideSplash } from '@/lib/nativeSplash';
 
 const FEATURES = [
   { icon: 'wifiOff', title: 'Keeps selling offline', text: 'Record sales with no signal. They send themselves when you are back online.' },
@@ -52,6 +53,9 @@ function PreviewCards() {
 // The whole page around the sign-in forms: a brand panel on the left (large screens) and the form on the right.
 export default function AuthShell({ title, subtitle, children, footer }) {
   const inApp = useNativeApp(); // inside the store apps there is no link out to the website
+  useEffect(() => {
+    hideSplash(); // the login / sign-up screen is the app's first real screen: the launch picture can fade away
+  }, []);
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* brand panel */}

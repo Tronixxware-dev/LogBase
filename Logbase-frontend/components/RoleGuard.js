@@ -59,6 +59,12 @@ const RULES = [
   [/^\/dashboard\/sales(\/[^/]+(\/receipt)?)?\/?$/, ['recordSales', 'viewAllSales', 'viewInsights']],
   // changing stock by hand
   [/^\/dashboard\/adjust-stock\/?$/, ['adjustStock']],
+  // counting the shelves with the scanner
+  [/^\/dashboard\/stock-count\/?$/, ['adjustStock']],
+  // goods that have expired or are about to
+  [/^\/dashboard\/expiry\/?$/, ['adjustStock', 'manageProducts', 'managePurchases']],
+  // Tronixx adds products, so it needs the same permission
+  [/^\/dashboard\/tronixx\/?$/, ['manageProducts']],
   // finding a unit by its IMEI / serial number
   [/^\/dashboard\/serials\/?$/, ['recordSales', 'viewAllSales', 'viewInsights', 'viewStock', 'managePurchases', 'processReturns']],
   // a customer's account statement

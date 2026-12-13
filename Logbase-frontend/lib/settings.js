@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
     address: '',
     website: '',
     taxId: '',
+    paymentDetails: '',
     logoUrl: '',
     receipt: { showLogo: true, showAddress: true, showPhone: true, showSeller: true, footer: '', closing: '' },
   },
