@@ -58,3 +58,17 @@ export function inAppPlanMessage(message) {
 export function usePlansHidden() {
   return useSyncExternalStore(subscribe, isPlansHidden, () => false);
 }
+
+// true when the website was added to the home screen and opens without the browser bar (no browser back button there)
+export function isStandalone() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  } catch {
+    return false;
+  }
+}
+
+export function useStandalone() {
+  return useSyncExternalStore(subscribe, isStandalone, () => false);
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import { Icon } from '@/components/Icons';
 import { BrandMark } from '@/components/Navbar';
@@ -15,7 +15,7 @@ import { useShops } from '@/lib/shops';
 import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { pageTitleFor } from '@/lib/nav';
 import { settingsOf } from '@/lib/settings';
-import { useNativeApp } from '@/lib/nativeApp';
+import { useNativeApp, useStandalone } from '@/lib/nativeApp';
 
 const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
 
@@ -34,6 +34,27 @@ function colourFor(name) {
   return AVATAR_COLOURS[h % AVATAR_COLOURS.length];
 }
 
+// The round back arrow: goes to the page you came from (or to the Overview when there is nothing to go back to).
+function BackButton({ className = '' }) {
+  const router = useRouter();
+  function back() {
+    if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+    else router.push('/dashboard');
+  }
+  return (
+    <button
+      type="button"
+      onClick={back}
+      aria-label="Go back"
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-xs transition active:scale-95 ${className}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+  );
+}
+
 // Inside the store app the top-left button is the business: its logo, or the avatar. It opens the Profile page, and from the Profile page it goes back to the Overview.
 function BusinessBadge({ logoUrl, name, onProfile }) {
   const [from, to] = colourFor(name);
@@ -41,11 +62,11 @@ function BusinessBadge({ logoUrl, name, onProfile }) {
     <Link
       href={onProfile ? '/dashboard' : '/dashboard/profile'}
       aria-label={onProfile ? 'Back to overview' : 'Your profile'}
-      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white shadow-xs transition active:scale-95"
+      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-black shadow-xs transition active:scale-95"
     >
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+        <img src={logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
       ) : (
         <span className="flex h-full w-full items-center justify-center text-base font-semibold text-white" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}>
           {String(name || '?').trim().charAt(0).toUpperCase()}
@@ -62,6 +83,8 @@ export default function TopBar() {
   const pathname = usePathname();
   const { user, can, isOwner } = useUser();
   const { multiple } = useShops();
+  const standalone = useStandalone(); // the website on the home screen: no browser back button either
+  const atOverview = pathname === '/dashboard' || pathname === '/dashboard/';
   const inApp = useNativeApp(); // the app has the tab bar's More button, so its top-left button is the business badge instead of the menu
   // with a store switcher in the bar, a phone has no room for the word LogBase next to its mark
   const switcherShown = multiple && hasFeature(businessTypeOf(user), 'products');
@@ -76,10 +99,17 @@ export default function TopBar() {
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
         {inApp ? (
+          // on the Overview: your business badge (opens Profile); on every other page: the back arrow
           <span className="lg:hidden">
-            <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} onProfile={pathname.startsWith('/dashboard/profile')} />
+            {atOverview ? (
+              <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} onProfile={false} />
+            ) : (
+              <BackButton />
+            )}
           </span>
         ) : (
+          <>
+          {standalone && !atOverview && <BackButton className="lg:hidden" />}
           <button
             type="button"
             onClick={openMenu}
@@ -88,6 +118,7 @@ export default function TopBar() {
           >
             <Icon name="menu" />
           </button>
+          </>
         )}
 
         <Link href="/dashboard" className={`items-center gap-2 lg:hidden ${switcherShown ? 'hidden min-[420px]:flex' : 'flex'}`} aria-label="LogBase home">

@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import PinPad from '@/components/PinPad';
-import { biometricAvailable, checkPin, clearPin, faceLockEnabled, hasPin, setFaceLockEnabled, setPin, verifyOwner } from '@/lib/appLock';
+import { biometricAvailable, checkPin, clearPin, faceLockEnabled, hasPin, setFaceLockEnabled, setPin, verifyFace } from '@/lib/appLock';
 import { isNativeApp } from '@/lib/nativeApp';
 import { cardClass } from '@/components/ui';
 
-// "App lock" card on the profile page. Only shown inside the store app. The owner can set a 4-digit PIN (works on every phone)
-// and, where the phone can check a face or fingerprint, also switch on Face ID. Both stay on this phone.
+// "App lock" card on the profile page. Only shown inside the store app. The owner sets a 4-digit PIN that stays on this phone and,
+// where the phone can recognise a face or fingerprint, can add Face ID on top of it. The phone's own passcode is never used.
 export default function AppLockCard() {
   const [inApp, setInApp] = useState(false);
+  const [pinSet, setPinSet] = useState(false);
   const [faceAvailable, setFaceAvailable] = useState(false);
   const [faceOn, setFaceOn] = useState(false);
-  const [pinSet, setPinSet] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('idle'); // idle | old-change | old-remove | new | confirm
   const [first, setFirst] = useState('');
   const [bad, setBad] = useState(false);
   const [resetKey, setResetKey] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function AppLockCard() {
     if (!isNativeApp()) return undefined;
     setInApp(true);
     setPinSet(hasPin());
-    setFaceOn(faceLockEnabled());
+    setFaceOn(hasPin() && faceLockEnabled());
     biometricAvailable().then((ok) => alive && setFaceAvailable(ok));
     return () => {
       alive = false;
@@ -53,6 +53,7 @@ export default function AppLockCard() {
       if (step === 'old-remove') {
         clearPin();
         setPinSet(false);
+        setFaceOn(false);
         reset('PIN removed.');
       } else {
         setStep('new');
@@ -87,17 +88,17 @@ export default function AppLockCard() {
   async function toggleFace() {
     setNote('');
     setBusy(true);
-    // turning it on or off both need the phone's check, so a borrowed phone cannot change it
-    const ok = await verifyOwner(faceOn ? 'Turn off Face ID unlock' : 'Turn on Face ID unlock');
+    // turning it on or off both need the face / fingerprint, so a borrowed phone cannot change it
+    const ok = await verifyFace(faceOn ? 'Turn off Face ID unlock' : 'Turn on Face ID unlock');
     setBusy(false);
     if (!ok) {
-      setNote('Not changed. The check did not pass.');
+      setNote('Not changed. The face or fingerprint was not recognised.');
       return;
     }
     const next = !faceOn;
     setFaceLockEnabled(next);
     setFaceOn(next);
-    setNote(next ? 'Face ID unlock is on.' : 'Face ID unlock is off.');
+    setNote(next ? 'Face ID unlock is on. If it does not recognise you, type your PIN.' : 'Face ID unlock is off.');
   }
 
   const prompt = {
@@ -110,52 +111,52 @@ export default function AppLockCard() {
   return (
     <div className={`${cardClass} mb-6 p-5`}>
       <h2 className="text-sm font-semibold text-gray-900">App lock</h2>
-      <p className="mt-0.5 text-sm text-gray-500">Keep LogBase private on this phone. It asks when the app opens or comes back after a short while.</p>
+      <p className="mt-0.5 text-sm text-gray-500">Keep LogBase private on this phone with a 4-digit PIN, and Face ID or fingerprint if you like. It asks when the app opens or comes back after a short while.</p>
 
       {step === 'idle' ? (
         <div className="mt-4 space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-gray-900">4-digit PIN</p>
+            <p className="text-xs text-gray-500">{pinSet ? 'On' : 'Off'}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {pinSet ? (
+              <>
+                <button type="button" onClick={() => setStep('old-change')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition active:scale-95">
+                  Change
+                </button>
+                <button type="button" onClick={() => setStep('old-remove')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-red-600 transition active:scale-95">
+                  Remove
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setStep('new')} className="rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-white transition active:scale-95">
+                Set PIN
+              </button>
+            )}
+          </div>
+        </div>
+
+        {faceAvailable && (
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900">4-digit PIN</p>
-              <p className="text-xs text-gray-500">{pinSet ? 'On' : 'Off'}</p>
+              <p className="text-sm font-medium text-gray-900">Face ID or fingerprint</p>
+              <p className="text-xs text-gray-500">{pinSet ? 'Open the app without typing the PIN.' : 'Set a PIN first, then you can add this.'}</p>
             </div>
-            <div className="flex shrink-0 gap-2">
-              {pinSet ? (
-                <>
-                  <button type="button" onClick={() => setStep('old-change')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition active:scale-95">
-                    Change
-                  </button>
-                  <button type="button" onClick={() => setStep('old-remove')} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-red-600 transition active:scale-95">
-                    Remove
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={() => setStep('new')} className="rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-white transition active:scale-95">
-                  Set PIN
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={faceOn}
+              aria-label="Face ID or fingerprint unlock"
+              onClick={toggleFace}
+              disabled={busy || !pinSet}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition ${faceOn ? 'bg-primary' : 'bg-gray-300'} disabled:opacity-50`}
+            >
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${faceOn ? 'left-[22px]' : 'left-0.5'}`} />
+            </button>
           </div>
-
-          {faceAvailable && (
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900">Face ID or fingerprint</p>
-                <p className="text-xs text-gray-500">Open the app without typing the PIN.</p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={faceOn}
-                aria-label="Face ID or fingerprint unlock"
-                onClick={toggleFace}
-                disabled={busy}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition ${faceOn ? 'bg-primary' : 'bg-gray-300'} disabled:opacity-60`}
-              >
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${faceOn ? 'left-[22px]' : 'left-0.5'}`} />
-              </button>
-            </div>
-          )}
+        )}
         </div>
       ) : (
         <div className="mt-5 flex flex-col items-center">

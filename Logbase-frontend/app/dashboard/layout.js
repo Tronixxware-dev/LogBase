@@ -11,6 +11,7 @@ import AgentOnlyGuard from '@/components/agent/AgentOnlyGuard';
 import LayoutDebug from '@/components/LayoutDebug';
 import AppLock from '@/components/AppLock';
 import BottomTabs from '@/components/BottomTabs';
+import PullToRefresh from '@/components/PullToRefresh';
 
 // Wraps EVERY page under /dashboard: login check + left sidebar + top bar + page container.
 // RoleGuard keeps staffs on the few pages they are allowed to use.
@@ -22,6 +23,7 @@ export default function DashboardLayout({ children }) {
       <AgentOnlyGuard>
       <div className="min-h-screen print:bg-white">
         <AppLock />
+        <PullToRefresh />
         <SuccessPopup />
         <LayoutDebug />
         <Navbar />
