@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
@@ -75,6 +76,11 @@ export default function TopBar() {
   // with a store switcher in the bar, a phone has no room for the word LogBase next to its mark
   const switcherShown = multiple && hasFeature(businessTypeOf(user), 'products');
   const title = pageTitleFor(pathname, { can, isOwner });
+  // Settings opened with the round badge on the Overview: no page name in the bar (the badge was the label)
+  const [fromBadge, setFromBadge] = useState(false);
+  useEffect(() => {
+    setFromBadge(pathname === '/dashboard/settings' && new URLSearchParams(window.location.search).get('from') === 'logo');
+  }, [pathname]);
 
   return (
     <>
@@ -116,7 +122,7 @@ export default function TopBar() {
         )}
 
         {/* inside the app the page name sits in the bar (the big title on the page is hidden there) */}
-        {inApp && <p className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight text-gray-900 lg:hidden">{title}</p>}
+        {inApp && <p className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight text-gray-900 lg:hidden">{fromBadge ? '' : title}</p>}
 
         {/* the page name, large screens */}
         <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
