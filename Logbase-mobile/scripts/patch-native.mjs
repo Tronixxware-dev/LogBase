@@ -67,9 +67,17 @@ if (existsSync(plistPath)) {
   if (!existsSync(entitlementsPath)) {
     writeFileSync(
       entitlementsPath,
-      '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>\n</dict>\n</plist>\n'
+      '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>\n\t<key>com.apple.developer.associated-domains</key>\n\t<array>\n\t\t<string>webcredentials:mylogbase.com</string>\n\t</array>\n</dict>\n</plist>\n'
     );
-    console.log('iPhone: created App.entitlements (push notifications)');
+    console.log('iPhone: created App.entitlements (push notifications, saved passwords)');
+  }
+  // saved passwords: lets the iPhone offer and save the website's logins inside the app (needs "Associated Domains" switched on for the app id in the Apple developer account)
+  let ent = readFileSync(entitlementsPath, 'utf8');
+  if (!ent.includes('com.apple.developer.associated-domains')) {
+    const at = ent.lastIndexOf('</dict>');
+    ent = `${ent.slice(0, at)}\t<key>com.apple.developer.associated-domains</key>\n\t<array>\n\t\t<string>webcredentials:mylogbase.com</string>\n\t</array>\n${ent.slice(at)}`;
+    writeFileSync(entitlementsPath, ent);
+    console.log('iPhone: added saved passwords (associated domain) to App.entitlements');
   }
   let p = readFileSync(plistPath, 'utf8');
   if (!p.includes('<key>UIBackgroundModes</key>')) {

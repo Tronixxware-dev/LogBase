@@ -352,7 +352,10 @@ export default function SignupPage() {
               value={form.businessEmail}
               onChange={handleChange}
               required
-              autoComplete="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="you@yourbusiness.com"
             />
             <p className="-mt-2 text-xs text-gray-500">You will use this email to log in.</p>

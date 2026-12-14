@@ -70,33 +70,112 @@ export function markAutoAsked() {
 }
 
 let listening = false;
+let openLink = null;
+let waiter = null; // connectPhone() waits here for the phone's token
 
-// Listens for the phone's token and for taps on an alert. Safe to call again. `onOpen(link)` opens the page an alert is about.
+const DEBUG_KEY = 'lb_push_debug';
+
+// A few notes about what the phone did last (permission, token, whether the server saved it): shown on the Daily report page to find out why alerts do not arrive.
+function note(key, value) {
+  try {
+    const all = JSON.parse(localStorage.getItem(DEBUG_KEY) || '{}');
+    all[key] = `${value}`.slice(0, 200);
+    all.at = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    localStorage.setItem(DEBUG_KEY, JSON.stringify(all));
+  } catch {
+    // nothing to write it with: fine
+  }
+}
+
+export function pushDebug() {
+  try {
+    return JSON.parse(localStorage.getItem(DEBUG_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function finish(result) {
+  if (waiter) {
+    const w = waiter;
+    waiter = null;
+    w(result);
+  }
+}
+
+// Listens for the phone's token and for taps on an alert. Safe to call again: the listeners are added once, but a phone that is allowed
+// is asked for a fresh token every time (it can change, and the server must have it). `onOpen(link)` opens the page an alert is about.
 export async function startPush(onOpen) {
   const p = plugin();
-  if (!p || listening) return;
-  listening = true;
-  try {
-    await p.addListener('registration', (token) => {
-      const value = token && token.value;
-      if (!value) return;
-      try {
-        localStorage.setItem(TOKEN_KEY, value);
-      } catch {
-        // fine: the server still has it
-      }
-      registerPushToken({ token: value, platform: platform() }).catch(() => {});
-    });
-    await p.addListener('registrationError', () => {});
-    await p.addListener('pushNotificationActionPerformed', (action) => {
-      const link = action && action.notification && action.notification.data && action.notification.data.link;
-      if (typeof link === 'string' && link.startsWith('/') && onOpen) onOpen(link);
-    });
-    // already allowed before: get a fresh token (it can change) and tell the server
-    if ((await pushPermission()) === 'granted') await p.register();
-  } catch {
-    listening = false;
+  if (onOpen) openLink = onOpen;
+  if (!p) {
+    note('plugin', 'missing');
+    return;
   }
+  note('plugin', 'present');
+  try {
+    if (!listening) {
+      listening = true;
+      await p.addListener('registration', async (token) => {
+        const value = token && token.value;
+        if (!value) return;
+        note('token', `received (${value.length} characters)`);
+        try {
+          localStorage.setItem(TOKEN_KEY, value);
+        } catch {
+          // fine: the server still has it
+        }
+        try {
+          await registerPushToken({ token: value, platform: platform() });
+          note('server', 'saved');
+          finish({ ok: true, message: 'This phone is now connected for alerts.' });
+        } catch (err) {
+          note('server', `failed: ${err && err.message ? err.message : 'unknown'}`);
+          finish({ ok: false, message: `The phone has a token but LogBase could not save it (${err && err.message ? err.message : 'no answer'}).` });
+        }
+      });
+      await p.addListener('registrationError', (err) => {
+        const text = (err && (err.error || err.message)) || 'unknown';
+        note('error', text);
+        finish({ ok: false, message: `The phone could not get an alert token from Apple or Google: ${text}` });
+      });
+      await p.addListener('pushNotificationActionPerformed', (action) => {
+        const link = action && action.notification && action.notification.data && action.notification.data.link;
+        if (typeof link === 'string' && link.startsWith('/') && openLink) openLink(link);
+      });
+    }
+    const state = await pushPermission();
+    note('permission', state);
+    if (state === 'granted') await p.register();
+  } catch (err) {
+    listening = false;
+    note('error', err && err.message ? err.message : 'start failed');
+  }
+}
+
+// "Connect this phone" button: asks for permission if needed, asks for a token and waits (up to 12 seconds) to hear that the server saved it.
+export async function connectPhone() {
+  const p = plugin();
+  if (!p) return { ok: false, message: 'This version of the app cannot get phone alerts. Update LogBase from the app store.' };
+  await startPush();
+  let state = await pushPermission();
+  if (state !== 'granted') {
+    state = await enablePush();
+    if (state !== 'granted') return { ok: false, message: 'Alerts are not allowed for LogBase on this phone. Open the phone settings, find LogBase, and allow notifications.' };
+  }
+  return new Promise((resolve) => {
+    waiter = resolve;
+    const timer = setTimeout(() => {
+      note('error', 'no token within 12 seconds');
+      finish({ ok: false, message: 'The phone did not answer with an alert token within 12 seconds. This app build may be missing the push setup: see the details below.' });
+    }, 12000);
+    const done = waiter;
+    waiter = (r) => {
+      clearTimeout(timer);
+      done(r);
+    };
+    p.register().catch((err) => finish({ ok: false, message: `Could not ask for a token: ${err && err.message ? err.message : 'unknown'}` }));
+  });
 }
 
 // Asks the phone for permission (the phone shows its own question), then signs this phone up. Returns the permission result.

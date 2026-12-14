@@ -6,7 +6,7 @@ import { SavedNote, SettingsSection, Toggle } from '@/components/SettingsParts';
 import { ErrorBanner, Field, LoadingState, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
 import { getDailyReportSettings, saveDailyReportSettings, sendDailyReportNow } from '@/lib/api';
 import { useNativeApp } from '@/lib/nativeApp';
-import { enablePush, pushAvailable, pushPermission } from '@/lib/push';
+import { connectPhone, enablePush, pushAvailable, pushDebug, pushPermission } from '@/lib/push';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${h % 12 || 12}:00 ${h < 12 ? 'in the morning' : h < 17 ? 'in the afternoon' : 'in the evening'}`.replace('12:00 in the morning', '12:00 midnight').replace('12:00 in the afternoon', '12:00 noon') }));
 
@@ -20,6 +20,8 @@ export default function DailyReportSettingsPage() {
   const [bigSale, setBigSale] = useState('');
   const [phone, setPhone] = useState('unknown');
   const [testNote, setTestNote] = useState('');
+  const [connectNote, setConnectNote] = useState('');
+  const [details, setDetails] = useState(null);
 
   const load = useCallback(() => {
     getDailyReportSettings()
@@ -65,6 +67,17 @@ export default function DailyReportSettingsPage() {
     setPhone(result);
     if (result === 'denied') setError('Alerts are blocked for LogBase on this phone. Open your phone settings, find LogBase, and allow notifications.');
     setTimeout(load, 2500); // the phone signs up a moment later
+  }
+
+  // permission is on but the server has no phone for this person: ask the phone for its token again and say what happened
+  async function connectThisPhone() {
+    setError('');
+    setConnectNote('Connecting…');
+    const result = await connectPhone();
+    setConnectNote(result.message);
+    setPhone(await pushPermission());
+    setDetails(pushDebug());
+    load();
   }
 
   async function sendNow() {
@@ -131,7 +144,22 @@ export default function DailyReportSettingsPage() {
           <SettingsSection title="Alerts on your phone" description="The bell's alerts (low stock, returns, big sales, your report) also arrive on your phone, even when the app is closed." icon="bell">
             {inApp ? (
               phone === 'granted' ? (
-                <p className="text-sm text-green-700">This phone is set up for alerts.{data.phones > 1 ? ` ${data.phones} phones are set up for you.` : ''}</p>
+                data.phones > 0 ? (
+                  <p className="text-sm text-green-700">This phone is set up for alerts.{data.phones > 1 ? ` ${data.phones} phones are set up for you.` : ''}</p>
+                ) : (
+                  <div>
+                    <p className="text-sm text-amber-700">Alerts are allowed on this phone, but LogBase has not saved it yet, so nothing can be sent to it.</p>
+                    <button type="button" onClick={connectThisPhone} className={`${primaryButtonClass} mt-3`}>
+                      Connect this phone
+                    </button>
+                    {connectNote && <p className="mt-3 text-sm text-gray-700">{connectNote}</p>}
+                    {details && (
+                      <p className="mt-2 break-words text-xs text-gray-500">
+                        Details: permission {details.permission || '?'} · app plugin {details.plugin || '?'} · token {details.token || 'none'} · saved on server {details.server || 'no'}{details.error ? ` · error: ${details.error}` : ''}
+                      </p>
+                    )}
+                  </div>
+                )
               ) : phone === 'denied' ? (
                 <p className="text-sm text-gray-600">Alerts are blocked for LogBase on this phone. Open your phone settings, find LogBase, and allow notifications.</p>
               ) : phone === 'unavailable' ? (

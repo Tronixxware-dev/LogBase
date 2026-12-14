@@ -23,6 +23,11 @@ const nextConfig = {
         ],
       },
       {
+        // the iPhone app asks for this file to let the phone offer saved logins inside the app: it must be served as plain JSON
+        source: '/.well-known/apple-app-site-association',
+        headers: [{ key: 'Content-Type', value: 'application/json' }],
+      },
+      {
         // the offline worker must always be checked for updates, never served from the browser's own copy
         source: '/sw.js',
         headers: [

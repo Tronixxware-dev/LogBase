@@ -20,6 +20,16 @@ export default function LoginPage() {
   const [account, setAccount] = useState(null); // the account remembered on this phone: it signs in with its PIN
   const [usePassword, setUsePassword] = useState(false);
 
+  // the email used last time on this device is filled in (never the password: the phone's or browser's password manager offers that)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('logbase_last_email');
+      if (saved) setForm((f) => (f.email ? f : { ...f, email: saved }));
+    } catch {
+      // storage blocked: the person just types it
+    }
+  }, []);
+
   useEffect(() => {
     if (inApp) setAccount(pinDevice());
   }, [inApp]);
@@ -67,7 +77,13 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      enter(await login(form));
+      const data = await login(form);
+      try {
+        localStorage.setItem('logbase_last_email', form.email.trim());
+      } catch {
+        // fine: next time it is simply not filled in
+      }
+      enter(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -165,7 +181,11 @@ export default function LoginPage() {
           value={form.email}
           onChange={handleChange}
           required
-          autoComplete="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="email"
           placeholder="you@yourbusiness.com"
         />
 
@@ -178,6 +198,9 @@ export default function LoginPage() {
           onChange={handleChange}
           required
           autoComplete="current-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="Your password"
           right={
             <a href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
