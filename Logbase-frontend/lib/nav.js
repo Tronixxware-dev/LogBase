@@ -231,5 +231,11 @@ export function pageTitleFor(pathname, { can, isOwner }) {
     .sort((a, b) => b.href.length - a.href.length)[0];
   if (match) return labelFor(match, can);
   if (pathname.startsWith('/dashboard/buyers')) return 'Customers';
+  // a page that is not in the menu (Insights, Staff performance...): its name comes from the address
+  const part = pathname.split('/').filter(Boolean)[1];
+  if (part && /^[a-z-]+$/.test(part)) {
+    const words = part.replace(/-/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
   return 'LogBase';
 }

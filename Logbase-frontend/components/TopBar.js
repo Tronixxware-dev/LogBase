@@ -15,6 +15,7 @@ import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { pageTitleFor } from '@/lib/nav';
 import { useNativeApp, useStandalone } from '@/lib/nativeApp';
 import BusinessMark from '@/components/BusinessMark';
+import ColorIcon from '@/components/ColorIcon';
 import { settingsOf } from '@/lib/settings';
 
 const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
@@ -44,7 +45,19 @@ function BackButton({ className = '' }) {
 function BusinessBadge({ logoUrl, avatar, businessType }) {
   return (
     <Link href="/dashboard/settings?from=logo" aria-label="Settings" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95">
-      <BusinessMark logoUrl={logoUrl} avatar={avatar} businessType={businessType} className="h-10 w-10 text-base" />
+      {logoUrl ? (
+        <BusinessMark logoUrl={logoUrl} avatar={avatar} businessType={businessType} className="h-10 w-10 text-base" />
+      ) : (
+        <span
+          className="flex h-10 w-10 items-center justify-center rounded-full"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 55%), linear-gradient(to bottom, #4ade80, #00a63e)',
+            boxShadow: 'inset 0 -3px 5px rgb(0 0 0 / 0.22), inset 0 2px 3px rgb(255 255 255 / 0.6), 0 3px 6px rgb(0 0 0 / 0.25)',
+          }}
+        >
+          <ColorIcon name="user" className="h-7 w-7" />
+        </span>
+      )}
     </Link>
   );
 }
