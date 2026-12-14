@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
-import { Icon } from '@/components/Icons';
+import ColorIcon from '@/components/ColorIcon';
 import { businessTypeOf } from '@/lib/businessTypes';
 import { isActive, labelFor, visibleLinks } from '@/lib/nav';
 import { useNativeApp } from '@/lib/nativeApp';
@@ -46,10 +46,10 @@ export default function BottomTabs() {
   return (
     <nav
       aria-label="Main"
-      className="glass fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 print:hidden lg:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="lb-float-tabs fixed inset-x-3 z-30 print:hidden lg:hidden"
+      style={{ bottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}
     >
-      <ul className="mx-auto flex h-16 max-w-xl items-stretch justify-around px-1">
+      <ul className="mx-auto flex h-[4.5rem] max-w-xl items-stretch justify-around px-1">
         {tabs.map((link) => {
           const active = activeTab === link;
           return (
@@ -57,17 +57,22 @@ export default function BottomTabs() {
               <Link
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition active:scale-95 ${active ? 'text-primary' : 'text-gray-500'}`}
+                className={`lb-tab relative flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition active:scale-95 ${active ? 'lb-tab-on text-gray-900 font-semibold' : 'text-gray-500'}`}
               >
-                <Icon name={link.icon} className={`h-6 w-6 ${active ? 'text-primary' : 'text-gray-400'}`} />
+                <span className="relative flex h-9 w-9 items-center justify-center">
+                  {active && <span className="absolute inset-0 rounded-full bg-[#00c950]/15" aria-hidden="true" />}
+                  <ColorIcon name={link.icon} className="lb-tab-icon relative h-7 w-7" />
+                </span>
                 <span className="max-w-full truncate">{labelFor(link, can, businessType)}</span>
               </Link>
             </li>
           );
         })}
         <li className="min-w-0 flex-1">
-          <button type="button" onClick={openMenu} className="flex h-full w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-gray-500 transition active:scale-95">
-            <Icon name="menu" className="h-6 w-6 text-gray-400" />
+          <button type="button" onClick={openMenu} className="lb-tab flex h-full w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-gray-500 transition active:scale-95">
+            <span className="flex h-9 w-9 items-center justify-center">
+              <ColorIcon name="menu" className="lb-tab-icon h-7 w-7" />
+            </span>
             <span>More</span>
           </button>
         </li>

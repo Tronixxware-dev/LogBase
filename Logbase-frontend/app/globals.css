@@ -287,6 +287,44 @@ button.bg-primary:disabled {
   backdrop-filter: saturate(180%) blur(14px);
 }
 
+/* The flat (2D) top bar: a solid bar, no blur, no shadows, plain tinted buttons. */
+.lb-flat-header {
+  background-color: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.dark .lb-flat-header {
+  background-color: rgb(16 23 37);
+  border-color: rgb(255 255 255 / 0.08);
+}
+html.native-app.dark .lb-flat-header { background-color: #000; }
+.lb-flat-header :is(a, button).h-10,
+.lb-flat-header .lb-flat-btn {
+  background-color: #f3f4f6;
+  border-color: transparent;
+  box-shadow: none;
+}
+.lb-flat-header :is(a, button).h-10:hover { box-shadow: none; }
+html.dark .lb-flat-header :is(a, button).h-10,
+html.dark .lb-flat-header .lb-flat-btn { background-color: rgb(31 41 55); }
+.lb-flat-header .lb-flat-btn { background-color: transparent; }
+
+/* The floating tab bar of the app: a rounded pill with colourful icons; the open tab is in full colour, the rest are greyed. */
+.lb-float-tabs > ul {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 9999px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.12);
+}
+html.dark .lb-float-tabs > ul {
+  background-color: rgb(16 23 37);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.5);
+}
+html.dark .lb-tab-on { color: #ffffff; }
+.lb-tab:not(.lb-tab-on) .lb-tab-icon { filter: grayscale(1) opacity(0.55); }
+
 .brand-gradient {
   background-image: linear-gradient(135deg, #115e59 0%, #0d9488 52%, #2dd4bf 130%);
 }
@@ -651,5 +689,11 @@ html.native-app .lb-tile { fill: #000; }
 html.native-app .lb-fullscreen-loader { background: #000; }
 /* after a swipe-down refresh the loading screen is white (in light mode) */
 html.native-app.lb-pull:not(.dark) .lb-fullscreen-loader { background: #fff; }
+
+/* a page loading inside the app (not the opening of the app): the loader sits on the theme's own page colour, white in light mode and dark in dark mode */
+@media (max-width: 1023px) {
+  html.native-app .lb-page-loader { background-color: var(--page, #ffffff); }
+  html.native-app:not(.dark) .lb-page-loader { background-color: #ffffff; }
+}
 /* in the app the Overview's cards already show dashes while loading: no second logo on top of them (opening the app already showed the full-screen one) */
 html.native-app .lb-hide-in-app { display: none; }

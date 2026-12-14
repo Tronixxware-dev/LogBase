@@ -35,7 +35,7 @@ export function LogoLoader({ size = 72, label = 'Loading…', fullscreen = false
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 lg:pointer-events-auto lg:static lg:min-h-[60vh] ${className}`}
+      className={`lb-page-loader pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 lg:pointer-events-auto lg:static lg:min-h-[60vh] ${className}`}
     >
       {content}
     </div>

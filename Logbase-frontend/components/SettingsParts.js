@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 import { Icon } from '@/components/Icons';
+import ColorIcon from '@/components/ColorIcon';
 import { cardClass } from '@/components/ui';
 
 // A card on the Settings hub: coloured icon, title, one line about it, and an arrow
@@ -22,7 +23,7 @@ export function SettingsCard({ href, icon, title, description, tone = 'teal', ba
       className={`${cardClass} group relative flex items-start gap-4 p-5 transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md`}
     >
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${chips[tone] || chips.teal}`}>
-        <Icon name={icon} className="h-5 w-5" />
+        <ColorIcon name={icon} className="h-7 w-7" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">

@@ -100,6 +100,33 @@ if (existsSync(pbxForPush)) {
   }
 }
 
+// Phone alerts on iPhone, part two: when Apple gives the phone its alert token (or refuses), the app's AppDelegate must pass the answer on
+// to the push plugin. Capacitor's new project does not include these two functions, so without them the phone never hears back and
+// the server never gets the phone (the plugin's own instructions say to add them). Safe to run again.
+const appDelegatePath = join(root, 'ios', 'App', 'App', 'AppDelegate.swift');
+if (existsSync(appDelegatePath)) {
+  let swift = readFileSync(appDelegatePath, 'utf8');
+  const crlfSwift = swift.includes('\r\n');
+  if (crlfSwift) swift = swift.replace(/\r\n/g, '\n');
+  if (!swift.includes('capacitorDidRegisterForRemoteNotifications')) {
+    const at = swift.lastIndexOf('}');
+    const add = `
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+`;
+    swift = `${swift.slice(0, at)}${add}${swift.slice(at)}`;
+    writeFileSync(appDelegatePath, crlfSwift ? swift.replace(/\n/g, '\r\n') : swift);
+    console.log('iPhone: AppDelegate now passes the alert token on to the push plugin');
+  } else {
+    console.log('iPhone: AppDelegate already passes the alert token on');
+  }
+}
+
 // iPhone AND iPad (and Macs with Apple chips, which run iPad apps). The website inside the app is responsive, so it uses the
 // wider layout on an iPad and on a Mac window. Two things must stay true for that to work well:
 //  - the project targets both iPhone and iPad (TARGETED_DEVICE_FAMILY = "1,2", Capacitor's default), and

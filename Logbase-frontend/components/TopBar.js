@@ -15,23 +15,9 @@ import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { pageTitleFor } from '@/lib/nav';
 import { settingsOf } from '@/lib/settings';
 import { useNativeApp, useStandalone } from '@/lib/nativeApp';
+import BusinessMark from '@/components/BusinessMark';
 
 const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
-
-// A friendly round avatar for a business with no logo: its first letter on a colour picked from the name (the same name, the same colour).
-const AVATAR_COLOURS = [
-  ['#0d9488', '#2dd4bf'],
-  ['#7c3aed', '#c084fc'],
-  ['#e11d48', '#fb7185'],
-  ['#ea580c', '#fbbf24'],
-  ['#2563eb', '#60a5fa'],
-  ['#16a34a', '#86efac'],
-];
-function colourFor(name) {
-  let h = 0;
-  for (const ch of String(name || '?')) h = (h * 31 + ch.charCodeAt(0)) % 997;
-  return AVATAR_COLOURS[h % AVATAR_COLOURS.length];
-}
 
 // The round back arrow: goes to the page you came from (or to the Overview when there is nothing to go back to).
 function BackButton({ className = '' }) {
@@ -55,22 +41,14 @@ function BackButton({ className = '' }) {
 }
 
 // Inside the store app the top-left button is the business: its logo, or the avatar. It opens Settings.
-function BusinessBadge({ logoUrl, name, onProfile }) {
-  const [from, to] = colourFor(name);
+function BusinessBadge({ logoUrl, avatar, name, onProfile }) {
   return (
     <Link
       href={onProfile ? '/dashboard' : '/dashboard/settings?from=logo'}
       aria-label={onProfile ? 'Back to overview' : 'Settings'}
-      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white shadow-xs transition active:scale-95 dark:bg-black"
+      className="lb-flat-btn flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition active:scale-95"
     >
-      {logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center text-base font-semibold text-white" style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}>
-          {String(name || '?').trim().charAt(0).toUpperCase()}
-        </span>
-      )}
+      <BusinessMark logoUrl={logoUrl} avatar={avatar} name={name} className="h-10 w-10 text-base" />
     </Link>
   );
 }
@@ -93,7 +71,7 @@ export default function TopBar() {
     <>
     {/* Pinned to the top of the screen on every size (on large screens it starts after the side menu). The spacer below keeps the page from sliding under it. */}
     <header
-      className="glass fixed inset-x-0 top-0 z-30 border-b border-gray-200 print:hidden lg:left-64"
+      className="lb-flat-header fixed inset-x-0 top-0 z-30 border-b border-gray-200 print:hidden lg:left-64"
       style={{ paddingTop: "var(--safe-top)" }}
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
@@ -101,7 +79,7 @@ export default function TopBar() {
           // on the Overview: your business badge (opens Profile); on every other page: the back arrow
           <span className="lg:hidden">
             {atOverview ? (
-              <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} name={user.businessName} onProfile={false} />
+              <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} avatar={settingsOf(user).organization.avatar} name={user.businessName} onProfile={false} />
             ) : (
               <BackButton />
             )}

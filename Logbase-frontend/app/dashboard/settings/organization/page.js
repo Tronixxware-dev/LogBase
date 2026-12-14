@@ -11,6 +11,7 @@ import { DEFAULT_CLOSING } from '@/lib/settings';
 import { sampleDoc } from '@/lib/receiptDoc';
 import ReceiptPaper from '@/components/ReceiptPaper';
 import { notifySuccess } from '@/lib/feedback';
+import { AvatarGrid } from '@/components/BusinessMark';
 
 const MAX_LOGO = 3 * 1024 * 1024;
 
@@ -81,6 +82,19 @@ function OrganizationForm() {
     }
   }
 
+  async function pickAvatar(avatar) {
+    setError('');
+    setLogoBusy(true);
+    try {
+      const data = await saveOrganization({ avatar });
+      adopt(data.settings);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
   async function removeLogo() {
     setError('');
     setLogoBusy(true);
@@ -130,6 +144,11 @@ function OrganizationForm() {
                   </button>
                 )}
               </div>
+            </div>
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-medium text-gray-700">Or pick an avatar</p>
+              <AvatarGrid value={org.avatar || ''} onChange={pickAvatar} disabled={logoBusy} />
+              <p className="mt-2 text-xs text-gray-500">The avatar shows at the top of the app. If you upload a logo, the logo shows instead.</p>
             </div>
           </SettingsSection>
 

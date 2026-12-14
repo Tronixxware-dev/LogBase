@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
     taxId: '',
     paymentDetails: '',
     logoUrl: '',
+    avatar: '',
     receipt: { showLogo: true, showAddress: true, showPhone: true, showSeller: true, footer: '', closing: '' },
   },
   preferences: { defaultPaymentMethod: 'cash', defaultReorderLevel: 0, expressPercent: 50 },

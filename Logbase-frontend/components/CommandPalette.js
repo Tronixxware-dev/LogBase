@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import { Icon } from '@/components/Icons';
+import ColorIcon from '@/components/ColorIcon';
 import { flattenLinks, labelFor, visibleLinks } from '@/lib/nav';
 import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { currentTheme, setTheme } from '@/lib/theme';
@@ -156,7 +157,7 @@ export default function CommandPalette() {
                     index === active ? 'bg-primary/10 text-primary' : 'text-gray-700'
                   }`}
                 >
-                  <Icon name={item.icon} className="h-5 w-5 shrink-0 opacity-80" />
+                  <ColorIcon name={item.icon} className="h-6 w-6 shrink-0" />
                   <span className="flex-1 truncate">{item.label}</span>
                   {index === active && <Icon name="arrowRight" className="h-4 w-4 opacity-60" />}
                 </button>

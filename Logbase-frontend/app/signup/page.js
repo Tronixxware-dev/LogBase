@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { applyAsAgent, googleAuth, registerBusiness, setToken } from '@/lib/api';
+import { applyAsAgent, googleAuth, registerBusiness, saveOrganization, setToken, uploadLogo } from '@/lib/api';
+import { BusinessPictureField } from '@/components/BusinessMark';
 import { afterSignInTheme } from '@/lib/theme';
 import { clearPin, markUnlocked, setPinSetup } from '@/lib/appLock';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField, PasswordHint } from '@/components/AuthShell';
@@ -136,6 +137,7 @@ export default function SignupPage() {
     password: '',
     referralCode: '',
   });
+  const [picture, setPicture] = useState({ file: null, avatar: '' }); // the logo or avatar chosen on the form
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const inApp = useNativeApp(); // inside the store apps, sign-up shows no plans or Google (the Free plan is used)
@@ -211,6 +213,18 @@ export default function SignupPage() {
 
   const chosenPlan = inApp ? 'free' : plan;
 
+  // the business picture is saved right after the account exists; a problem here never stops the sign-up
+  async function savePicture(data, viaGoogle) {
+    try {
+      if (!picture.file && !picture.avatar) return;
+      setToken(data.token);
+      if (picture.file) await uploadLogo(picture.file);
+      else if (viaGoogle) await saveOrganization({ avatar: picture.avatar });
+    } catch (e) {
+      /* the picture can be added later in Settings */
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -223,20 +237,22 @@ export default function SignupPage() {
     setLoading(true);
     try {
       if (google) {
-        enter(
-          await googleAuth({
-            credential: google.credential,
-            businessName: form.businessName,
-            businessType: form.businessType,
-            phone: form.phone,
-            plan: chosenPlan,
-            interval,
-            referralCode: form.referralCode,
-          })
-        );
+        const data = await googleAuth({
+          credential: google.credential,
+          businessName: form.businessName,
+          businessType: form.businessType,
+          phone: form.phone,
+          plan: chosenPlan,
+          interval,
+          referralCode: form.referralCode,
+        });
+        await savePicture(data, true);
+        enter(data);
       } else {
         // one email: the business email is also the login
-        enter(await registerBusiness({ ...form, plan: chosenPlan, interval }));
+        const data = await registerBusiness({ ...form, avatar: picture.file ? '' : picture.avatar, plan: chosenPlan, interval });
+        await savePicture(data, false);
+        enter(data);
       }
     } catch (err) {
       setError(err.message);
@@ -320,6 +336,8 @@ export default function SignupPage() {
       {(mode === 'business' || google) && (
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthField label="Business name" icon="store" name="businessName" value={form.businessName} onChange={handleChange} required autoComplete="organization" placeholder="e.g. Adeyemi & Sons" />
+
+        <BusinessPictureField value={picture} onChange={setPicture} name={form.businessName} inApp={inApp} />
 
         {/* the kind of business decides the menus and pages you get */}
         <div>
