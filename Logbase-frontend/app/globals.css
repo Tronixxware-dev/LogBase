@@ -649,3 +649,7 @@ html.native-app .page-transition { animation: lb-page-in 0.28s cubic-bezier(0.22
 html.native-app .lb-tile { fill: #000; }
 /* the opening screen in the store app is plain black, like the launch picture before it */
 html.native-app .lb-fullscreen-loader { background: #000; }
+/* after a swipe-down refresh the loading screen is white (in light mode) */
+html.native-app.lb-pull:not(.dark) .lb-fullscreen-loader { background: #fff; }
+/* in the app the Overview's cards already show dashes while loading: no second logo on top of them (opening the app already showed the full-screen one) */
+html.native-app .lb-hide-in-app { display: none; }

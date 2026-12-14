@@ -62,6 +62,12 @@ export default function PullToRefresh() {
         busy = true;
         setRefreshing(true);
         setPull(TRIGGER);
+        // the page that opens again after a pull shows a white loading screen (the black one is for opening the app)
+        try {
+          sessionStorage.setItem('lb_pull_refresh', '1');
+        } catch {
+          /* fine: it just shows the usual one */
+        }
         setTimeout(() => window.location.reload(), 300);
       } else {
         setPull(0);

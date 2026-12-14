@@ -3,6 +3,7 @@ import "./globals.css";
 import PwaRegister from "@/components/PwaRegister";
 import KeyboardAvoider from "@/components/KeyboardAvoider";
 import SplashHider from "@/components/SplashHider";
+import StatusBarSync from "@/components/StatusBarSync";
 import { themeInitScript } from "@/lib/theme";
 import { SITE } from "@/lib/site";
 
@@ -61,6 +62,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-full flex flex-col">
         <SplashHider />
+        <StatusBarSync />
         <PwaRegister />
         <KeyboardAvoider />
         {children}

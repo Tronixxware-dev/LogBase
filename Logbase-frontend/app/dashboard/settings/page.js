@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import PageHeader from '@/components/PageHeader';
 import { SettingsCard } from '@/components/SettingsParts';
@@ -17,6 +19,13 @@ function Group({ title, children }) {
   );
 }
 
+// The title and the sentence under it. Opened with the round logo button (?from=logo) the page starts straight on the list instead.
+function SettingsHeader({ isOwner }) {
+  const from = useSearchParams().get('from');
+  if (from === 'logo') return null;
+  return <PageHeader title="Settings" subtitle={isOwner ? 'Set up your business, your team and how LogBase works for you.' : 'Your profile and the alerts you want.'} />;
+}
+
 // The hub: one card for each place you can change how LogBase works for your business.
 export default function SettingsPage() {
   const { user, isOwner, settings } = useUser();
@@ -27,7 +36,9 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Settings" subtitle={isOwner ? 'Set up your business, your team and how LogBase works for you.' : 'Your profile and the alerts you want.'} />
+      <Suspense fallback={null}>
+        <SettingsHeader isOwner={isOwner} />
+      </Suspense>
 
       <Group title="Account">
         <SettingsCard href="/dashboard/profile" icon="user" tone="sky" title="Profile" description="Your name, phone number, photo and password." />

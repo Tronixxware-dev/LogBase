@@ -59,9 +59,9 @@ function BusinessBadge({ logoUrl, name, onProfile }) {
   const [from, to] = colourFor(name);
   return (
     <Link
-      href={onProfile ? '/dashboard' : '/dashboard/settings'}
+      href={onProfile ? '/dashboard' : '/dashboard/settings?from=logo'}
       aria-label={onProfile ? 'Back to overview' : 'Settings'}
-      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-black shadow-xs transition active:scale-95"
+      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white shadow-xs transition active:scale-95 dark:bg-black"
     >
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -120,10 +120,13 @@ export default function TopBar() {
           </>
         )}
 
-        <Link href="/dashboard" className={`items-center gap-2 lg:hidden ${switcherShown ? 'hidden min-[420px]:flex' : 'flex'}`} aria-label="LogBase home">
-          <BrandMark className="h-8 w-8" />
-          <span className={`text-lg font-semibold tracking-tight text-gray-900 ${switcherShown ? 'hidden sm:inline' : 'hidden min-[360px]:inline'}`}>LogBase</span>
-        </Link>
+        {/* the store app has the business badge at the left instead: no LogBase mark and name next to it */}
+        {!inApp && (
+          <Link href="/dashboard" className={`items-center gap-2 lg:hidden ${switcherShown ? 'hidden min-[420px]:flex' : 'flex'}`} aria-label="LogBase home">
+            <BrandMark className="h-8 w-8" />
+            <span className={`text-lg font-semibold tracking-tight text-gray-900 ${switcherShown ? 'hidden sm:inline' : 'hidden min-[360px]:inline'}`}>LogBase</span>
+          </Link>
+        )}
 
         {/* the page name, large screens */}
         <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">

@@ -8,7 +8,6 @@ import OfflineStatus from '@/components/OfflineStatus';
 import PageTransition from '@/components/PageTransition';
 import SuccessPopup from '@/components/SuccessPopup';
 import AgentOnlyGuard from '@/components/agent/AgentOnlyGuard';
-import LayoutDebug from '@/components/LayoutDebug';
 import AppLock from '@/components/AppLock';
 import BottomTabs from '@/components/BottomTabs';
 import PullToRefresh from '@/components/PullToRefresh';
@@ -28,7 +27,6 @@ export default function DashboardLayout({ children }) {
         <PinConfirmHost />
         <PullToRefresh />
         <SuccessPopup />
-        <LayoutDebug />
         <Navbar />
         <div className="lg:pl-64 print:pl-0">
           <TopBar />

@@ -351,7 +351,7 @@ function OwnerOverview() {
           The insights could not be loaded right now. Refresh the page to try again.
         </p>
       )}
-      {!insights && !failed && <LoadingState />}
+      {!insights && !failed && <LoadingState className="lb-hide-in-app" />}
 
       {insights && (
         <div className="space-y-4">

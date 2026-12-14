@@ -64,8 +64,8 @@ export function Skeleton({ className = '' }) {
 }
 
 // The LogBase logo animates while a page loads (the words stay for screen readers).
-export function LoadingState({ label = 'Loading…' }) {
-  return <LogoLoader label={label} size={64} />;
+export function LoadingState({ label = 'Loading…', className = '' }) {
+  return <LogoLoader label={label} size={64} className={className} />;
 }
 
 // "Total: 12 sales" shown above a list. `count` is how many rows the list has right now.

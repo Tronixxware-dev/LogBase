@@ -15,22 +15,26 @@ export const PIN_LENGTH = 4;
 export const MAX_PIN_TRIES = 5;
 
 // How long the app may be left (closed to the background, or open but untouched) before it asks for the PIN again.
-// The owner picks it on the Profile page; it stays on this phone. The default is "right away": leave the app, come back, type the PIN.
+// The owner picks it on the Profile page; it stays on this phone. The default is 6 minutes: leave the app (or leave it untouched) for 6 minutes and it asks for the PIN again.
 const LOCK_AFTER_KEY = 'logbase_lock_after'; // seconds
 export const LOCK_OPTIONS = [
   { seconds: 0, label: 'Right away' },
   { seconds: 30, label: 'After 30 seconds' },
   { seconds: 60, label: 'After 1 minute' },
   { seconds: 300, label: 'After 5 minutes' },
+  { seconds: 360, label: 'After 6 minutes' },
   { seconds: 900, label: 'After 15 minutes' },
   { seconds: 1800, label: 'After 30 minutes' },
   { seconds: 3600, label: 'After 1 hour' },
 ];
+const DEFAULT_LOCK_SECONDS = 360; // used until the person picks something else
 export const MIN_IDLE_SECONDS = 120; // an open app is never locked while it is being used, so at least 2 minutes untouched
 
 export function getLockAfter() {
-  const n = Number(read(LOCK_AFTER_KEY));
-  return LOCK_OPTIONS.some((o) => o.seconds === n) && read(LOCK_AFTER_KEY) !== null ? n : 0;
+  const saved = read(LOCK_AFTER_KEY);
+  if (saved === null) return DEFAULT_LOCK_SECONDS;
+  const n = Number(saved);
+  return LOCK_OPTIONS.some((o) => o.seconds === n) ? n : DEFAULT_LOCK_SECONDS;
 }
 
 export function setLockAfter(seconds) {
