@@ -90,10 +90,8 @@ const shapes = {
   team: people('#0d9488', '#5eead4'),
   user: (
     <>
-      <rect x="6" y="6" width="16" height="16" rx="8" fill="#22c55e" />
-      <rect x="26" y="6" width="16" height="16" rx="8" fill="#f97316" />
-      <rect x="6" y="26" width="16" height="16" rx="8" fill="#3b82f6" />
-      <rect x="26" y="26" width="16" height="16" rx="8" fill="#a855f7" />
+      <circle cx="24" cy="16" r="9" fill="#8b5cf6" />
+      <path d="M7 42a17 17 0 0 1 34 0z" fill="#c4b5fd" />
     </>
   ),
   expenses: (
@@ -311,8 +309,10 @@ const shapes = {
   ),
   menu: (
     <>
-      <circle cx="24" cy="16" r="9" fill="#8b5cf6" />
-      <path d="M7 42a17 17 0 0 1 34 0z" fill="#c4b5fd" />
+      <rect x="6" y="6" width="16" height="16" rx="8" fill="#22c55e" />
+      <rect x="26" y="6" width="16" height="16" rx="8" fill="#f97316" />
+      <rect x="6" y="26" width="16" height="16" rx="8" fill="#3b82f6" />
+      <rect x="26" y="26" width="16" height="16" rx="8" fill="#a855f7" />
     </>
   ),
 };

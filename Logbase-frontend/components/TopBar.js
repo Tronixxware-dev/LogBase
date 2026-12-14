@@ -13,9 +13,8 @@ import NotificationBell from '@/components/NotificationBell';
 import { useShops } from '@/lib/shops';
 import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 import { pageTitleFor } from '@/lib/nav';
-import { settingsOf } from '@/lib/settings';
 import { useNativeApp, useStandalone } from '@/lib/nativeApp';
-import BusinessMark from '@/components/BusinessMark';
+import ColorIcon from '@/components/ColorIcon';
 
 const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
 
@@ -40,16 +39,17 @@ function BackButton({ className = '' }) {
   );
 }
 
-// Inside the store app the top-left button is the business: its logo, or the avatar. It opens Settings.
-function BusinessBadge({ logoUrl, avatar, name, onProfile }) {
+// Inside the store app the More button (it opens the full menu) is a round flat button with the colourful icon.
+function MoreButton({ className = '' }) {
   return (
-    <Link
-      href={onProfile ? '/dashboard' : '/dashboard/settings?from=logo'}
-      aria-label={onProfile ? 'Back to overview' : 'Settings'}
-      className="lb-flat-btn flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition active:scale-95"
+    <button
+      type="button"
+      onClick={openMenu}
+      aria-label="More"
+      className={`lb-flat-btn flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition active:scale-95 ${className}`}
     >
-      <BusinessMark logoUrl={logoUrl} avatar={avatar} name={name} className="h-10 w-10 text-base" />
-    </Link>
+      <ColorIcon name="menu" className="h-8 w-8" />
+    </button>
   );
 }
 const openSearch = () => window.dispatchEvent(new Event('logbase:open-search'));
@@ -76,14 +76,8 @@ export default function TopBar() {
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
         {inApp ? (
-          // on the Overview: your business badge (opens Profile); on every other page: the back arrow
-          <span className="lg:hidden">
-            {atOverview ? (
-              <BusinessBadge logoUrl={settingsOf(user).organization.logoUrl} avatar={settingsOf(user).organization.avatar} name={user.businessName} onProfile={false} />
-            ) : (
-              <BackButton />
-            )}
-          </span>
+          // on the Overview: the More button (opens the menu); on every other page: the back arrow
+          <span className="lg:hidden">{atOverview ? <MoreButton /> : <BackButton />}</span>
         ) : (
           <>
           {standalone && !atOverview && <BackButton className="lg:hidden" />}
@@ -133,6 +127,7 @@ export default function TopBar() {
           >
             <Icon name="search" className="h-5 w-5" />
           </button>
+          {inApp && !atOverview && <MoreButton className="lg:hidden" />}
           <InstallButton variant="pill" className="hidden sm:inline-flex" />
           <NotificationBell />
           <ThemeIconButton />

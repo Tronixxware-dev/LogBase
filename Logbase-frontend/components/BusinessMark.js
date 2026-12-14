@@ -40,8 +40,8 @@ export default function BusinessMark({ logoUrl, avatar, name, className = 'h-10 
   }
   if (a) {
     return (
-      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`} style={{ backgroundColor: a.colour }} aria-hidden="true">
-        <span style={{ fontSize: '0.55em' }} className="leading-none">{a.emoji}</span>
+      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`} style={{ backgroundColor: a.colour, containerType: 'inline-size' }} aria-hidden="true">
+        <span style={{ fontSize: '52cqw' }} className="leading-none">{a.emoji}</span>
       </span>
     );
   }
