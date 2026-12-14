@@ -6,6 +6,7 @@ import { googleAuth, login, setToken } from '@/lib/api';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { useNativeApp } from '@/lib/nativeApp';
+import { startLightAfterSignIn } from '@/lib/theme';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,6 +44,7 @@ export default function LoginPage() {
 
   function enter(data) {
     setToken(data.token);
+    startLightAfterSignIn();
     router.push(data.user && data.user.role === 'agent' ? '/agent' : nextPage());
   }
 

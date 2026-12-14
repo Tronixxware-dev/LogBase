@@ -10,7 +10,43 @@ const PIN_KEY = 'logbase_app_pin'; // "salt:hash" of the 4-digit PIN
 const FACE_KEY = 'logbase_app_lock'; // Face ID / fingerprint is switched on
 export const PIN_LENGTH = 4;
 export const MAX_PIN_TRIES = 5;
-export const LOCK_AFTER_MS = 30 * 1000; // coming back within 30 seconds does not ask again
+
+// How long the app may be left (closed to the background, or open but untouched) before it asks for the PIN again.
+// The owner picks it on the Profile page; it stays on this phone. The default is "right away": leave the app, come back, type the PIN.
+const LOCK_AFTER_KEY = 'logbase_lock_after'; // seconds
+export const LOCK_OPTIONS = [
+  { seconds: 0, label: 'Right away' },
+  { seconds: 30, label: 'After 30 seconds' },
+  { seconds: 60, label: 'After 1 minute' },
+  { seconds: 300, label: 'After 5 minutes' },
+  { seconds: 900, label: 'After 15 minutes' },
+  { seconds: 1800, label: 'After 30 minutes' },
+  { seconds: 3600, label: 'After 1 hour' },
+];
+export const MIN_IDLE_SECONDS = 120; // an open app is never locked while it is being used, so at least 2 minutes untouched
+
+export function getLockAfter() {
+  const n = Number(read(LOCK_AFTER_KEY));
+  return LOCK_OPTIONS.some((o) => o.seconds === n) && read(LOCK_AFTER_KEY) !== null ? n : 0;
+}
+
+export function setLockAfter(seconds) {
+  try {
+    localStorage.setItem(LOCK_AFTER_KEY, String(seconds));
+  } catch {
+    // storage blocked: the choice cannot be saved
+  }
+}
+
+// leaving the app and coming back after at least this long asks for the PIN
+export function lockAfterMs() {
+  return getLockAfter() * 1000;
+}
+
+// leaving the app open but untouched for this long asks for the PIN
+export function idleLockMs() {
+  return Math.max(getLockAfter(), MIN_IDLE_SECONDS) * 1000;
+}
 
 function plugin() {
   if (typeof window === 'undefined') return null;

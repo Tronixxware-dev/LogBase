@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearToken } from '@/lib/api';
 import PinPad from '@/components/PinPad';
-import { LOCK_AFTER_MS, MAX_PIN_TRIES, appLockEnabled, biometricAvailable, checkPin, clearAppLock, faceLockEnabled, verifyFace } from '@/lib/appLock';
+import { MAX_PIN_TRIES, appLockEnabled, biometricAvailable, checkPin, clearAppLock, faceLockEnabled, idleLockMs, lockAfterMs, verifyFace } from '@/lib/appLock';
 import { isNativeApp } from '@/lib/nativeApp';
 
 function logOut() {
@@ -12,8 +12,9 @@ function logOut() {
   window.location.href = '/login';
 }
 
-// Covers the app with a lock screen on launch and when it comes back after more than 30 seconds, until the 4-digit PIN is typed
-// or Face ID / fingerprint is recognised (when the owner switched it on). The phone's own passcode is never used.
+// Covers the app with a lock screen when it opens, when it comes back after being left for the time the owner chose (right away, by default),
+// and when it is left open but untouched for a long while, until the 4-digit PIN is typed or Face ID / fingerprint is recognised
+// (when the owner switched it on). The phone's own passcode is never used.
 // Does nothing in a browser or when the owner has not set a PIN.
 export default function AppLock() {
   const [locked, setLocked] = useState(false);
@@ -23,6 +24,9 @@ export default function AppLock() {
   const [resetKey, setResetKey] = useState(0);
   const hiddenAt = useRef(0);
   const asking = useRef(false);
+  const lockedRef = useRef(false);
+  const lastActive = useRef(Date.now());
+  const quietUntil = useRef(0); // the Face ID sheet makes the app look "left" for a moment: that is not leaving
 
   function open() {
     try {
@@ -30,6 +34,8 @@ export default function AppLock() {
     } catch {
       // fine: it just asks again after a refresh
     }
+    lockedRef.current = false;
+    lastActive.current = Date.now();
     setLocked(false);
   }
 
@@ -38,12 +44,15 @@ export default function AppLock() {
     asking.current = true;
     const ok = await verifyFace();
     asking.current = false;
+    quietUntil.current = Date.now() + 2000;
     if (ok) {
       try {
         sessionStorage.setItem('lb_unlocked', '1');
       } catch {
         // fine
       }
+      lockedRef.current = false;
+      lastActive.current = Date.now();
       setLocked(false);
     }
   }, []);
@@ -52,6 +61,7 @@ export default function AppLock() {
     setWrong(false);
     setTries(0);
     setResetKey((k) => k + 1);
+    lockedRef.current = true;
     setLocked(true);
     // Face ID / fingerprint first when it is on and works here; the PIN pad stays as the other way in
     const useFace = faceLockEnabled() && (await biometricAvailable());
@@ -79,12 +89,33 @@ export default function AppLock() {
         hiddenAt.current = Date.now();
         return;
       }
-      if (!appLockEnabled() || !hiddenAt.current) return;
-      if (Date.now() - hiddenAt.current >= LOCK_AFTER_MS) lock();
+      const since = hiddenAt.current;
       hiddenAt.current = 0;
+      lastActive.current = Date.now();
+      if (!since || !appLockEnabled() || lockedRef.current) return;
+      if (asking.current || Date.now() < quietUntil.current) return;
+      if (Date.now() - since >= lockAfterMs()) lock();
     }
     document.addEventListener('visibilitychange', onChange);
     return () => document.removeEventListener('visibilitychange', onChange);
+  }, [lock]);
+
+  // when the app is left open but nobody touches it for a long while
+  useEffect(() => {
+    if (!isNativeApp()) return undefined;
+    const mark = () => {
+      lastActive.current = Date.now();
+    };
+    const events = ['touchstart', 'pointerdown', 'mousedown', 'keydown', 'scroll'];
+    events.forEach((name) => window.addEventListener(name, mark, { passive: true, capture: true }));
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden' || lockedRef.current || asking.current || !appLockEnabled()) return;
+      if (Date.now() - lastActive.current >= idleLockMs()) lock();
+    }, 10000);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, mark, { capture: true }));
+      clearInterval(timer);
+    };
   }, [lock]);
 
   async function onPin(pin) {

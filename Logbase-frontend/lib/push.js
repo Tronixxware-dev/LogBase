@@ -5,6 +5,7 @@ import { registerPushToken, removePushToken } from '@/lib/api';
 
 const TOKEN_KEY = 'lb_push_token';
 const DISMISS_KEY = 'lb_push_prompt_dismissed';
+const AUTO_KEY = 'lb_push_auto_asked';
 
 function plugin() {
   if (typeof window === 'undefined') return null;
@@ -47,6 +48,24 @@ export function dismissPrompt() {
     localStorage.setItem(DISMISS_KEY, '1');
   } catch {
     // nothing to remember it with: it may be asked again
+  }
+}
+
+// Alerts are on by default: the phone's own permission question is shown once, automatically, the first time
+// someone is signed in. After that (or if they said no) it is left alone: they can change it in the phone's settings.
+export function autoAsked() {
+  try {
+    return localStorage.getItem(AUTO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markAutoAsked() {
+  try {
+    localStorage.setItem(AUTO_KEY, '1');
+  } catch {
+    // nothing to remember it with: it may be asked again next time
   }
 }
 

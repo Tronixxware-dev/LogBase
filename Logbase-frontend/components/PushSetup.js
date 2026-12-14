@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import { Icon } from '@/components/Icons';
 import { useNativeApp } from '@/lib/nativeApp';
-import { dismissPrompt, enablePush, promptDismissed, pushPermission, startPush } from '@/lib/push';
+import { autoAsked, dismissPrompt, enablePush, markAutoAsked, promptDismissed, pushPermission, startPush } from '@/lib/push';
 
 // Inside the store app: connects the phone to LogBase's alerts, and once asks the person whether they want them.
 // (The phone itself shows the real permission question after "Turn on".)
@@ -21,12 +21,25 @@ export default function PushSetup() {
     if (!inApp || !signedIn) return undefined;
     let alive = true;
     startPush((link) => router.push(link));
+    let timer = null;
     pushPermission().then((s) => {
-      if (alive) setState(s);
+      if (!alive) return;
+      setState(s);
+      // alerts are on by default: ask the phone for permission once, a moment after signing in
+      if ((s === 'prompt' || s === 'prompt-with-rationale') && !autoAsked()) {
+        timer = setTimeout(async () => {
+          markAutoAsked();
+          const result = await enablePush();
+          if (!alive) return;
+          setState(result);
+          if (result !== 'granted') dismissPrompt();
+        }, 2500);
+      }
     });
     setHidden(promptDismissed());
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
   }, [inApp, signedIn, router]);
 

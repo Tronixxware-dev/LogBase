@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { googleAuth, registerBusiness, setToken } from '@/lib/api';
+import { startLightAfterSignIn } from '@/lib/theme';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField, PasswordHint } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { Icon } from '@/components/Icons';
@@ -137,6 +138,7 @@ export default function SignupPage() {
 
   function enter(data) {
     setToken(data.token);
+    startLightAfterSignIn();
     router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
   }
 

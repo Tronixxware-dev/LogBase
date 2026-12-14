@@ -24,7 +24,7 @@ export function LogoLoader({ size = 72, label = 'Loading…', fullscreen = false
   // opening the app: the whole screen, the logo exactly in the middle
   if (fullscreen) {
     return (
-      <div role="status" aria-live="polite" className={`fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 ${className}`}>
+      <div role="status" aria-live="polite" className={`lb-fullscreen-loader fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 ${className}`}>
         {content}
       </div>
     );

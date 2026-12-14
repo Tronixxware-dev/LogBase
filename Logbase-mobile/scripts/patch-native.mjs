@@ -20,6 +20,8 @@ if (existsSync(manifestPath)) {
     // Speaking to Tronixx (the speech-recognition plugin adds RECORD_AUDIO itself; this lets Android 11+ find the phone's speech service)
     // Phone alerts (Android 13 and newer ask the person before showing them)
     ['android.permission.POST_NOTIFICATIONS', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'],
+    // A phone without a microphone can still install LogBase (the microphone is only for speaking a message)
+    ['android.hardware.microphone', '<uses-feature android:name="android.hardware.microphone" android:required="false" />'],
     ['android.permission.RECORD_AUDIO', '<uses-permission android:name="android.permission.RECORD_AUDIO" />'],
     ['android.speech.RecognitionService', '<queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>'],
   ];

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import PinPad from '@/components/PinPad';
-import { biometricAvailable, checkPin, clearPin, faceLockEnabled, hasPin, setFaceLockEnabled, setPin, verifyFace } from '@/lib/appLock';
+import { LOCK_OPTIONS, biometricAvailable, checkPin, clearPin, faceLockEnabled, getLockAfter, hasPin, setFaceLockEnabled, setLockAfter, setPin, verifyFace } from '@/lib/appLock';
 import { isNativeApp } from '@/lib/nativeApp';
 import { cardClass } from '@/components/ui';
 
@@ -19,6 +19,7 @@ export default function AppLockCard() {
   const [bad, setBad] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [note, setNote] = useState('');
+  const [lockAfter, setLockAfterState] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -26,6 +27,7 @@ export default function AppLockCard() {
     setInApp(true);
     setPinSet(hasPin());
     setFaceOn(hasPin() && faceLockEnabled());
+    setLockAfterState(getLockAfter());
     biometricAvailable().then((ok) => alive && setFaceAvailable(ok));
     return () => {
       alive = false;
@@ -81,7 +83,7 @@ export default function AppLockCard() {
         return;
       }
       setPinSet(true);
-      reset('PIN is on. LogBase will ask for it when you open the app.');
+      reset('PIN is on. LogBase will ask for it every time you open the app.');
     }
   }
 
@@ -111,7 +113,7 @@ export default function AppLockCard() {
   return (
     <div className={`${cardClass} mb-6 p-5`}>
       <h2 className="text-sm font-semibold text-gray-900">App lock</h2>
-      <p className="mt-0.5 text-sm text-gray-500">Keep LogBase private on this phone with a 4-digit PIN, and Face ID or fingerprint if you like. It asks when the app opens or comes back after a short while.</p>
+      <p className="mt-0.5 text-sm text-gray-500">Keep LogBase private on this phone with a 4-digit PIN, and Face ID or fingerprint if you like. It asks when the app opens, when you come back to it, and when it is left untouched for a while.</p>
 
       {step === 'idle' ? (
         <div className="mt-4 space-y-4">
@@ -137,6 +139,31 @@ export default function AppLockCard() {
             )}
           </div>
         </div>
+
+        {pinSet && (
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gray-900">Ask for the PIN</p>
+              <p className="text-xs text-gray-500">After you leave the app. An app left open and untouched asks after the same time, at least 2 minutes.</p>
+            </div>
+            <select
+              value={lockAfter}
+              onChange={(e) => {
+                const seconds = Number(e.target.value);
+                setLockAfter(seconds);
+                setLockAfterState(seconds);
+              }}
+              aria-label="Ask for the PIN"
+              className="shrink-0 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800"
+            >
+              {LOCK_OPTIONS.map((o) => (
+                <option key={o.seconds} value={o.seconds}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {faceAvailable && (
           <div className="flex items-center justify-between gap-4">

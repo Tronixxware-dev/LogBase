@@ -238,10 +238,7 @@ function OwnerOverview() {
 
   return (
     <>
-      <p className="-mt-6 mb-1.5 text-right text-xs font-medium text-gray-500 sm:-mt-8 sm:text-sm md:hidden">
-        <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {new Date(now).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-      </p>
-      <section className="brand-gradient relative mb-4 overflow-hidden rounded-3xl px-6 pb-6 pt-4 text-white shadow-lg sm:mb-5 sm:px-8 sm:pb-7 sm:pt-5">
+      <section className="brand-gradient relative mb-4 overflow-hidden rounded-3xl px-6 pb-7 pt-6 text-white shadow-lg sm:mb-5 sm:px-8 sm:pb-8 sm:pt-7">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.14]"
           style={{
@@ -255,10 +252,10 @@ function OwnerOverview() {
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-emerald-300/20 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
-          <span className="absolute right-0 top-0 hidden text-sm font-medium text-teal-50/85 md:block">
-            <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {new Date(now).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-          </span>
           <div className="min-w-0">
+            <p className="mb-4 text-xs font-medium text-teal-50/85 sm:mb-5 sm:text-sm">
+              <span aria-hidden="true">{greet.emoji}</span> {greet.text} · {new Date(now).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+            </p>
             <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">{`Welcome back, ${user.name}`}</h1>
           </div>
           <div className="flex flex-wrap gap-2.5">

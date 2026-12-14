@@ -5,6 +5,15 @@ export const THEME_KEY = 'logbase_theme';
 // Runs in the page <head> before anything is drawn, so a dark screen never flashes white first.
 export const themeInitScript = `(function(){try{if(navigator.userAgent.indexOf('LogBaseApp')>-1){document.documentElement.classList.add('native-app')}}catch(e){}try{var t=localStorage.getItem('${THEME_KEY}');if(t!=='light'&&t!=='dark'){t=navigator.userAgent.indexOf('LogBaseApp')>-1?'dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}if(t==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`;
 
+// The store app starts in light mode after every sign-in (the person can still switch to dark; that choice then stays until the next sign-in).
+export function startLightAfterSignIn() {
+  try {
+    if (String(navigator.userAgent || '').indexOf('LogBaseApp') > -1) setTheme('light');
+  } catch {
+    // the theme stays as it was
+  }
+}
+
 export function readStoredTheme() {
   try {
     const value = localStorage.getItem(THEME_KEY);

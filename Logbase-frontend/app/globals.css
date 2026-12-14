@@ -647,3 +647,5 @@ html.native-app .page-transition { animation: lb-page-in 0.28s cubic-bezier(0.22
 }
 /* inside the store app the logo tile is black, like the app icon */
 html.native-app .lb-tile { fill: #000; }
+/* the opening screen in the store app is plain black, like the launch picture before it */
+html.native-app .lb-fullscreen-loader { background: #000; }
