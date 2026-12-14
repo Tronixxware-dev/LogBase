@@ -55,6 +55,27 @@ export function inAppPlanMessage(message) {
   return `${base} Your plan is managed on your LogBase account.`;
 }
 
+// "Plans & pricing" inside the store apps: shows what each plan includes and costs, and a button that opens the LogBase website in the
+// phone's own browser to finish the payment there (the app itself takes no payment and shows no web address).
+// Set a platform to false to switch it off for that store app (plans then go back to being information only: no prices, no button).
+// Apple and Google both have rules about pointing people to payment outside the app, so check them before each store update.
+const PLANS_ON_WEB = { android: true, ios: true };
+
+export function plansOnWebEnabled() {
+  if (!isNativeApp() || !isPlansHidden()) return false;
+  return isAndroidApp() ? PLANS_ON_WEB.android : PLANS_ON_WEB.ios;
+}
+
+export function usePlansOnWeb() {
+  return useSyncExternalStore(subscribe, plansOnWebEnabled, () => false);
+}
+
+// Opens the website's Billing page in the phone's own browser (the person signs in there with the same account).
+export function openPlansOnWeb() {
+  if (typeof window === 'undefined') return;
+  window.open(`${window.location.origin}/dashboard/billing`, '_blank', 'noopener,noreferrer');
+}
+
 export function usePlansHidden() {
   return useSyncExternalStore(subscribe, isPlansHidden, () => false);
 }

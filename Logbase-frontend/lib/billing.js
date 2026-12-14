@@ -110,7 +110,66 @@ export function inAppNotice(sub, usage) {
     if (units >= limit) return { tone: 'bad', text: `You have reached the ${limitText(limit)} units in stock that your ${sub.planName} plan holds. You can keep selling, but you cannot add more stock.` };
     if (limit > 0 && units >= limit * 0.9) return { tone: 'warn', text: `You are using ${limitText(units)} of the ${limitText(limit)} units in stock that your ${sub.planName} plan holds.` };
   }
+  // where the plan itself stands (no prices and no buttons in the app)
+  if (sub.state === 'active' && sub.daysLeft <= 5) return { tone: 'warn', text: `Your ${sub.planName} plan ends in ${daysText(sub.daysLeft)}.` };
+  if (sub.state === 'trialing' && sub.daysLeft <= 5) return { tone: 'warn', text: `Your free trial of the ${sub.planName} plan ends in ${daysText(sub.daysLeft)}.` };
+  if (sub.state === 'expired') return { tone: 'bad', text: `Your ${sub.lastPaidPlan ? `${sub.lastPaidPlan.charAt(0).toUpperCase()}${sub.lastPaidPlan.slice(1)} ` : ''}plan has ended, so your account is on the Free plan. Nothing was deleted.` };
+  if (sub.trialUsed && sub.state === 'trial_ended') return { tone: 'warn', text: 'Your free trial has ended, so your account is on the Free plan. Nothing was deleted.' };
   return null;
+}
+
+// The online shop's free month (Free and Starter plans): said when 5 days or fewer are left, and once it has ended.
+// onlineShop: { state: 'full' | 'ready' | 'trial' | 'ended', days, made } from the billing data. inApp: no plans or buttons there.
+export function shopNotice(onlineShop, inApp) {
+  if (!onlineShop) return null;
+  if (onlineShop.state === 'trial' && onlineShop.days <= 5) {
+    return {
+      tone: 'warn',
+      text: inApp
+        ? `Your online shop is free for ${daysText(onlineShop.days)} more.`
+        : `Your online shop is free for ${daysText(onlineShop.days)} more. To keep it open after that, choose the Business plan.`,
+      cta: 'Choose a plan',
+    };
+  }
+  if (onlineShop.state === 'ended' && onlineShop.made) {
+    return {
+      tone: 'bad',
+      text: inApp ? 'Your online shop is closed to customers. Your products and link are saved.' : 'Your free month of the online shop has ended, so customers cannot open it. Your products and link are saved. Choose the Business plan to open it again.',
+      cta: 'Choose a plan',
+    };
+  }
+  return null;
+}
+
+// The plan line on the Settings page: { title, detail, tone }
+export function planLine(sub, onlineShop, inApp) {
+  if (!sub) return null;
+  let title;
+  let detail;
+  let tone = 'good';
+  if (sub.state === 'active') {
+    title = `${sub.planName} plan`;
+    detail = `Runs until ${formatDate(sub.endsAt)} (${daysText(sub.daysLeft)} left).`;
+    if (sub.daysLeft <= 5) tone = 'warn';
+  } else if (sub.state === 'trialing') {
+    title = `${sub.planName} plan (free trial)`;
+    detail = `The trial ends ${formatDate(sub.endsAt)} (${daysText(sub.daysLeft)} left).`;
+    if (sub.daysLeft <= 5) tone = 'warn';
+  } else {
+    title = 'Free plan';
+    if (sub.state === 'expired') {
+      detail = `Your ${sub.lastPaidPlan ? `${sub.lastPaidPlan.charAt(0).toUpperCase()}${sub.lastPaidPlan.slice(1)} ` : ''}plan has ended. Nothing was deleted.`;
+      tone = 'bad';
+    } else if (sub.trialUsed && sub.state === 'trial_ended') {
+      detail = 'Your free trial has ended. Nothing was deleted.';
+      tone = 'warn';
+    } else {
+      detail = sub.limits && sub.limits.stocks != null ? `Up to ${limitText(sub.limits.stocks)} units in stock, owner account only.` : 'The Free plan.';
+    }
+  }
+  if (onlineShop && onlineShop.state === 'trial') detail += ` Online shop: free for ${daysText(onlineShop.days)} more.`;
+  else if (onlineShop && onlineShop.state === 'ended' && onlineShop.made) detail += ' Online shop: closed to customers.';
+  return { title, detail, tone };
 }
 
 // The strip shown at the top of every page for the administrator. null = nothing to say.
@@ -222,6 +281,7 @@ export function planLines(plan, opts = {}) {
       { text: orders, included: true },
       { text: staffLine, included: plan.limits.staff !== 0 },
       { text: 'Customers, receipts and payments', included: true },
+      { text: plan.features.onlineShop ? 'Your own online shop link, yours to keep' : 'Online shop link free for the first month', included: true },
       { text: 'Activity log: who did what', included: Boolean(plan.features.activityLog) },
     ];
   }
@@ -234,6 +294,7 @@ export function planLines(plan, opts = {}) {
     { text: stocks, included: true },
     { text: staff, included: plan.limits.staff !== 0 },
     { text: 'Sales, returns, customers, receipts and statements', included: true },
+    { text: plan.features.onlineShop ? 'Your own online shop link, yours to keep' : 'Online shop link free for the first month', included: true },
     { text: 'Activity log: who did what', included: Boolean(plan.features.activityLog) },
   ];
 }

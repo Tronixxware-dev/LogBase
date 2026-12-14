@@ -51,7 +51,7 @@ function BusinessBadge({ logoUrl, avatar, businessType }) {
         <span
           className="flex h-10 w-10 items-center justify-center rounded-full"
           style={{
-            backgroundImage: 'radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 55%), linear-gradient(to bottom, #4ade80, #00a63e)',
+            backgroundImage: 'radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 55%), linear-gradient(to bottom, #15a04a, #005a24)',
             boxShadow: 'inset 0 -3px 5px rgb(0 0 0 / 0.22), inset 0 2px 3px rgb(255 255 255 / 0.6), 0 3px 6px rgb(0 0 0 / 0.25)',
           }}
         >

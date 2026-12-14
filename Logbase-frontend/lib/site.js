@@ -33,7 +33,7 @@ export const PLANS = [
     tagline: 'To try LogBase for yourself',
     monthly: 0,
     yearly: 0,
-    features: [`Up to ${FREE_UNITS} units in stock`, 'Owner account only (no staff accounts)', 'Laundromats and tailors: up to 30 orders a month'],
+    features: [`Up to ${FREE_UNITS} units in stock`, 'Owner account only (no staff accounts)', 'Laundromats and tailors: up to 30 orders a month', 'Online shop link free for the first month'],
   },
   {
     key: 'starter',
@@ -41,7 +41,7 @@ export const PLANS = [
     tagline: 'For a business with a few helpers',
     monthly: 2000,
     yearly: 20000,
-    features: ['Up to 300 units in stock', 'Up to 3 staff accounts with their own permissions'],
+    features: ['Up to 300 units in stock', 'Up to 3 staff accounts with their own permissions', 'Online shop link free for the first month'],
   },
   {
     key: 'business',
@@ -50,7 +50,7 @@ export const PLANS = [
     monthly: 5000,
     yearly: 50000,
     popular: true,
-    features: ['Unlimited stock', 'Unlimited staff accounts with their own permissions', 'Full activity log of who did what'],
+    features: ['Unlimited stock', 'Your own online shop link, yours to keep: customers browse and order on WhatsApp', 'Unlimited staff accounts with their own permissions', 'Full activity log of who did what'],
   },
 ];
 

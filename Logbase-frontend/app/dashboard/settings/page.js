@@ -9,6 +9,7 @@ import { useAlerts } from '@/lib/alerts';
 import { hasFeature, businessTypeOf } from '@/lib/businessTypes';
 import { anyPolicyOn } from '@/lib/settings';
 import { usePlansHidden } from '@/lib/nativeApp';
+import PlanStatus from '@/components/PlanStatus';
 
 function Group({ title, children }) {
   return (
@@ -40,6 +41,8 @@ export default function SettingsPage() {
         <SettingsHeader isOwner={isOwner} />
       </Suspense>
 
+      <PlanStatus />
+
       <Group title="Account">
         <SettingsCard href="/dashboard/profile" icon="user" tone="sky" title="Profile" description="Your name, phone number, photo and password." />
         <SettingsCard href="/dashboard/settings/notifications" icon="bell" tone="amber" title="Notification preferences" description="Choose which alerts you get, and whether to get some by email." />
@@ -54,7 +57,7 @@ export default function SettingsPage() {
             <SettingsCard href="/dashboard/settings/organization" icon="building" tone="teal" title="Organization" description="Business name, logo, address and what is printed on receipts." />
             <SettingsCard href="/dashboard/settings/preferences" icon="sliders" tone="green" title="Business preferences" description="The usual payment method, low-stock level and laundry express charge." />
             <SettingsCard href="/dashboard/settings/daily-report" icon="clock" tone="amber" title="Daily report & alerts" description="Get the day's sales and profit at closing time, big-sale alerts, and alerts on your phone." />
-            <SettingsCard href="/dashboard/settings/online-shop" icon="sparkle" tone="violet" title="Online shop" description="A page with your products and prices that customers open from a link and order on WhatsApp." />
+            <SettingsCard href="/dashboard/settings/online-shop" icon="sparkle" tone="violet" title="Online shop" description="A page with your products and prices that customers open from a link and order on WhatsApp. Free for your first month, then part of the Business plan." />
             {stores && <SettingsCard href="/dashboard/stores" icon="store" tone="rose" title="Stores" description="Add stores, and choose which one stock is sold from." />}
           </Group>
 

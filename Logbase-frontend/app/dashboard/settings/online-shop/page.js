@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { SettingsSection, SavedNote } from '@/components/SettingsParts';
-import { ErrorBanner, Field, LoadingState, inputClass, primaryButtonClass } from '@/components/ui';
+import { ErrorBanner, Field, LoadingState, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
+import { usePlansHidden } from '@/lib/nativeApp';
 import { getOnlineShop, saveOnlineShop } from '@/lib/api';
 import { notifySuccess } from '@/lib/feedback';
 import ShopProductPicker from '@/components/ShopProductPicker';
@@ -19,6 +20,8 @@ export default function OnlineShopSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const inApp = usePlansHidden(); // no plans or Pay buttons inside the store app
+  const [locked, setLocked] = useState(false); // the plan does not include the online shop
   const [shownCount, setShownCount] = useState(null); // products showing, kept up to date by the picker below
 
   function fill(s) {
@@ -32,7 +35,11 @@ export default function OnlineShopSettingsPage() {
     let alive = true;
     getOnlineShop()
       .then((d) => alive && fill(d.shop))
-      .catch((err) => alive && setError(err.message));
+      .catch((err) => {
+        if (!alive) return;
+        if (err.status === 402) setLocked(true);
+        else setError(err.message);
+      });
     return () => {
       alive = false;
     };
@@ -53,6 +60,27 @@ export default function OnlineShopSettingsPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (locked || (shop && shop.access && shop.access.state === 'ended')) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <PageHeader title="Online shop" subtitle="A page with your products and prices. Customers open it from a link and order on WhatsApp." backHref="/dashboard/settings" backLabel="Back to settings" />
+        <div className={`${cardClass} p-8 text-center`}>
+          <h2 className="text-base font-semibold text-gray-900">{inApp ? 'The online shop is not available on your account' : 'Your free month of the online shop has ended'}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
+            {inApp
+              ? 'Ask the owner of the business about the plan.'
+              : 'Your products and shop link are saved. To keep your online shop open to customers, choose the Business plan, which also gives you unlimited stock, unlimited staff and the activity log.'}
+          </p>
+          {!inApp && (
+            <Link href="/dashboard/billing" className={`${primaryButtonClass} mt-5`}>
+              See plans
+            </Link>
+          )}
+        </div>
+      </div>
+    );
   }
 
   if (!shop) return error ? <ErrorBanner message={error} /> : <LoadingState label="Loading…" />;
@@ -81,6 +109,19 @@ export default function OnlineShopSettingsPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Online shop" subtitle="A page with your products and prices. Customers open it from a link and order on WhatsApp." backHref="/dashboard/settings" backLabel="Back to settings" />
       <ErrorBanner message={error} />
+
+      {shop.access && shop.access.state === 'trial' && (
+        <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {inApp
+            ? `Your online shop is free for ${shop.access.days} more ${shop.access.days === 1 ? 'day' : 'days'}.`
+            : `Your online shop is free for ${shop.access.days} more ${shop.access.days === 1 ? 'day' : 'days'}. To keep it after that, choose the Business plan on the Billing page.`}
+        </div>
+      )}
+      {shop.access && shop.access.state === 'ready' && !inApp && (
+        <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Your online shop is free for {shop.access.days} days from the day you save your link. To keep it after that, choose the Business plan.
+        </div>
+      )}
 
       {!shop.hasPhone && (
         <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

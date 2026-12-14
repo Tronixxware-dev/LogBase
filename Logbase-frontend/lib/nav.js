@@ -138,6 +138,8 @@ export const storesLink = { href: '/dashboard/stores', label: 'Stores', icon: 's
 import { isPlansHidden } from '@/lib/nativeApp';
 
 export const billingLink = { href: '/dashboard/billing', label: 'Billing', icon: 'billing' };
+// inside the store apps: what each plan includes (no prices, no buying)
+export const plansLink = { href: '/dashboard/plans', label: 'Plans & pricing', icon: 'billing' };
 export const dataLink = { href: '/dashboard/data', label: 'Import & export', icon: 'data' };
 export const profileLink = { href: '/dashboard/profile', label: 'Your profile', icon: 'user' };
 // Settings (the hub of cards) and the approvals inbox
@@ -206,7 +208,7 @@ export function visibleLinks({ can, isOwner, businessType = DEFAULT_BUSINESS_TYP
   // Settings is always the last item of the menu
   const referrals = [...(isReferrer ? [referralsLink] : []), ...(isAgent ? [agentLink] : [])];
   // (no Billing item inside the store app: plans are not sold there)
-  const owner = isOwner ? [approvalsLink, teamLink, storesLink, dataLink, ...(isPlansHidden() ? [] : [billingLink]), ...referrals, settingsLink].filter((l) => isShown(l, access)) : [];
+  const owner = isOwner ? [approvalsLink, teamLink, storesLink, dataLink, ...(isPlansHidden() ? [plansLink] : [billingLink]), ...referrals, settingsLink].filter((l) => isShown(l, access)) : [];
   // a staff has Settings too (their profile and alerts), and "My requests" once the administrator has switched a rule on
   // the big Online shop card near the top of the menu
   const featured = [onlineShopLink].filter((l) => isShown(l, access));

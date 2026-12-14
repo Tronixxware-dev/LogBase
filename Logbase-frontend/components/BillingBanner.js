@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getBilling } from '@/lib/api';
-import { bannerFor, inAppNotice } from '@/lib/billing';
+import { bannerFor, inAppNotice, shopNotice } from '@/lib/billing';
 import { useUser } from '@/components/UserProvider';
-import { usePlansHidden } from '@/lib/nativeApp';
+import { usePlansHidden, usePlansOnWeb } from '@/lib/nativeApp';
 
 const STYLE = {
   warn: 'border-amber-200 bg-amber-50 text-amber-900',
@@ -18,10 +18,12 @@ const STYLE = {
 export default function BillingBanner() {
   const { isOwner } = useUser();
   const inApp = usePlansHidden();
+  const onWeb = usePlansOnWeb();
   const pathname = usePathname();
   const [sub, setSub] = useState(null);
   const [autoRenew, setAutoRenew] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [shop, setShop] = useState(null);
 
   const load = useCallback(() => {
     getBilling()
@@ -29,6 +31,7 @@ export default function BillingBanner() {
         setSub(data.subscription);
         setAutoRenew(data.autoRenew || null);
         setUsage(data.usage || null);
+        setShop(data.onlineShop || null);
       })
       .catch(() => setSub(null)); // a banner is never worth an error message
   }, []);
@@ -50,16 +53,21 @@ export default function BillingBanner() {
 
   // Inside the store app there is no Billing page and no buying: the strip only says where the business stands against its plan.
   if (inApp) {
-    const notice = inAppNotice(sub, usage);
+    const notice = inAppNotice(sub, usage) || shopNotice(shop, true);
     if (!notice) return null;
     return (
-      <div className={`mb-4 rounded-lg border px-4 py-2.5 text-sm print:hidden ${STYLE[notice.tone] || STYLE.warn}`} role="status">
-        {notice.text}
+      <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-sm print:hidden ${STYLE[notice.tone] || STYLE.warn}`} role="status">
+        <span>{notice.text}</span>
+        {onWeb && (
+          <Link href="/dashboard/plans" className="font-medium underline underline-offset-2">
+            Plans & pricing
+          </Link>
+        )}
       </div>
     );
   }
 
-  const banner = bannerFor(sub, autoRenew, usage);
+  const banner = bannerFor(sub, autoRenew, usage) || shopNotice(shop, false);
   if (!banner) return null;
 
   return (
