@@ -310,6 +310,14 @@ html.dark .lb-flat-header :is(a, button).h-10,
 html.dark .lb-flat-header .lb-flat-btn { background-color: rgb(31 41 55); }
 .lb-flat-header .lb-flat-btn { background-color: transparent; }
 
+/* Inside the app the page name lives in the top bar (like a phone app), so the big title and its line of help text are hidden.
+   The page's own button (if it has one) stays, and the whole block goes when there is nothing left in it. */
+html.native-app .lb-page-title,
+html.native-app .lb-page-back { display: none; }
+html.native-app .lb-page-header { margin-bottom: 1rem; }
+html.native-app .lb-page-head { justify-content: flex-end; }
+html.native-app .lb-page-header:not(:has(.lb-page-action)) { display: none; }
+
 /* The floating tab bar of the app: a rounded pill with colourful icons; the open tab is in full colour, the rest are greyed. */
 .lb-float-tabs > ul {
   background-color: #ffffff;

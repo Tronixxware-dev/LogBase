@@ -27,27 +27,34 @@ function letterColour(name) {
 
 export const avatarOf = (key) => AVATARS.find((a) => a.key === key) || null;
 
-// A business's round picture: its logo, else the avatar it chose, else its first letter on a flat colour.
-export default function BusinessMark({ logoUrl, avatar, name, className = 'h-10 w-10 text-base' }) {
-  const a = avatarOf(avatar);
+// The avatar a business gets when it has not picked a picture: one that fits its kind of business.
+const TYPE_AVATAR = { phone_shop: 'phone', retail: 'shop', laundromat: 'laundry', repair: 'wrench', tailor: 'scissors' };
+export const defaultAvatarFor = (type) => TYPE_AVATAR[type] || 'shop';
+
+// A raised, glossy "3D" finish: a light spot at the top-left, a darker rim at the bottom and a soft shadow underneath.
+const RAISED = {
+  backgroundImage: 'radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%)',
+  boxShadow: 'inset 0 -3px 5px rgb(0 0 0 / 0.28), inset 0 2px 3px rgb(255 255 255 / 0.55), 0 3px 6px rgb(0 0 0 / 0.25)',
+};
+
+// A business's round picture: its logo, else the avatar it chose, else the avatar that fits its kind of business.
+export default function BusinessMark({ logoUrl, avatar, businessType, className = 'h-10 w-10 text-base' }) {
   if (logoUrl) {
     return (
-      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ${className}`}>
+      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ${className}`} style={{ boxShadow: '0 3px 6px rgb(0 0 0 / 0.25)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
       </span>
     );
   }
-  if (a) {
-    return (
-      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`} style={{ backgroundColor: a.colour, containerType: 'inline-size' }} aria-hidden="true">
-        <span style={{ fontSize: '52cqw' }} className="leading-none">{a.emoji}</span>
-      </span>
-    );
-  }
+  const a = avatarOf(avatar) || avatarOf(defaultAvatarFor(businessType));
   return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white ${className}`} style={{ backgroundColor: letterColour(name) }} aria-hidden="true">
-      {String(name || '?').trim().charAt(0).toUpperCase() || '?'}
+    <span
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`}
+      style={{ backgroundColor: a.colour, containerType: 'inline-size', ...RAISED }}
+      aria-hidden="true"
+    >
+      <span style={{ fontSize: '52cqw', filter: 'drop-shadow(0 2px 1.5px rgb(0 0 0 / 0.35))' }} className="leading-none">{a.emoji}</span>
     </span>
   );
 }
@@ -87,7 +94,7 @@ export const logoProblem = (file) => {
 
 // The "Your business picture" block on the sign-up form. It only collects the choice: the parent sends it once the account exists.
 // value = { file: File|null, avatar: '' }
-export function BusinessPictureField({ value, onChange, name, inApp }) {
+export function BusinessPictureField({ value, onChange, businessType, inApp }) {
   const uploadRef = useRef(null);
   const cameraRef = useRef(null);
   const [preview, setPreview] = useState('');
@@ -116,7 +123,7 @@ export function BusinessPictureField({ value, onChange, name, inApp }) {
       <p className="text-sm font-medium text-gray-700">Your business picture</p>
       <p className="mt-0.5 text-xs text-gray-500">Upload your logo or pick an avatar. You can change it later in Settings.</p>
       <div className="mt-3 flex items-center gap-3">
-        <BusinessMark logoUrl={preview} avatar={value.avatar} name={name} className="h-16 w-16 text-2xl" />
+        <BusinessMark logoUrl={preview} avatar={value.avatar} businessType={businessType} className="h-16 w-16 text-2xl" />
         <div className="flex flex-wrap gap-2">
           <input ref={uploadRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" aria-label="Choose a logo picture" />
           <button type="button" onClick={() => uploadRef.current && uploadRef.current.click()} className={btn}>
@@ -140,7 +147,7 @@ export function BusinessPictureField({ value, onChange, name, inApp }) {
       {problem && <p className="mt-2 text-xs text-red-600">{problem}</p>}
       <p className="mb-2 mt-4 text-xs font-medium text-gray-500">or pick an avatar</p>
       <AvatarGrid value={value.file ? '' : value.avatar} onChange={(avatar) => onChange({ file: null, avatar })} />
-      <p className="mt-3 text-xs text-gray-400">Skip it and we use the first letter of your business name.</p>
+      <p className="mt-3 text-xs text-gray-400">Skip it and we pick a picture that fits your kind of business.</p>
     </div>
   );
 }

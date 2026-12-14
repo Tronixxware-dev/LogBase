@@ -337,7 +337,7 @@ export default function SignupPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthField label="Business name" icon="store" name="businessName" value={form.businessName} onChange={handleChange} required autoComplete="organization" placeholder="e.g. Adeyemi & Sons" />
 
-        <BusinessPictureField value={picture} onChange={setPicture} name={form.businessName} inApp={inApp} />
+        <BusinessPictureField value={picture} onChange={setPicture} businessType={form.businessType} inApp={inApp} />
 
         {/* the kind of business decides the menus and pages you get */}
         <div>

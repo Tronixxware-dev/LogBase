@@ -5,12 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import ColorIcon from '@/components/ColorIcon';
-import BusinessMark from '@/components/BusinessMark';
-import { settingsOf } from '@/lib/settings';
 import { businessTypeOf } from '@/lib/businessTypes';
 import { isActive, labelFor, onlineShopLink, visibleLinks } from '@/lib/nav';
 import { useNativeApp } from '@/lib/nativeApp';
 
+const openMenu = () => window.dispatchEvent(new Event('logbase:open-menu'));
 const MAX_TABS = 4;
 
 // The tab bar along the bottom of the screen inside the Android / iPhone app (the website keeps its top bar and menu).
@@ -46,8 +45,6 @@ export default function BottomTabs() {
     .filter((l) => !l.searchOnly)
     .slice(0, MAX_TABS)
     .map((l) => (isOwner && l.href === '/dashboard/repairs' ? { ...onlineShopLink, label: 'Online shop' } : l));
-  const org = settingsOf(user).organization;
-  const onSettings = (pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/dashboard/settings/online-shop')) || pathname.startsWith('/dashboard/profile');
   const activeTab = tabs.find((l) => isActive(pathname, l, showsRecordItem) || (l.children || []).some((c) => isActive(pathname, c, showsRecordItem)));
 
   return (
@@ -76,16 +73,12 @@ export default function BottomTabs() {
           );
         })}
         <li className="min-w-0 flex-1">
-          <Link
-            href="/dashboard/settings?from=logo"
-            aria-current={onSettings ? 'page' : undefined}
-            className={`lb-tab relative flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition active:scale-95 ${onSettings ? 'lb-tab-on text-gray-900 font-semibold' : 'text-gray-500'}`}
-          >
-            <span className={`flex h-9 w-9 items-center justify-center rounded-full ${onSettings ? 'ring-2 ring-[#00c950]' : ''}`}>
-              <BusinessMark logoUrl={org.logoUrl} avatar={org.avatar} name={user.businessName} className="h-8 w-8 text-sm" />
+          <button type="button" onClick={openMenu} className="lb-tab flex h-full w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-gray-500 transition active:scale-95">
+            <span className="flex h-9 w-9 items-center justify-center">
+              <ColorIcon name="menu" className="lb-tab-icon h-7 w-7" />
             </span>
-            <span>Profile</span>
-          </Link>
+            <span>More</span>
+          </button>
         </li>
       </ul>
     </nav>
