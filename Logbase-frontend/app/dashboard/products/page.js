@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { deleteProduct, listProducts } from '@/lib/api';
 import { notifySuccess } from '@/lib/feedback';
+import { confirmPin } from '@/lib/pinGuard';
 import { Icon } from '@/components/Icons';
 import { useShops } from '@/lib/shops';
 import { forShop } from '@/lib/shopStorage';
@@ -92,6 +93,7 @@ function ProductsList() {
       `Delete "${p.name}"? It will be removed from your products list. Past sales and purchases are kept, and you can bring it back from Inventory > Archive.`
     );
     if (!ok) return;
+    if (!(await confirmPin(`delete ${p.name}`))) return;
     setError('');
     setDeletingId(p._id);
     try {
@@ -283,6 +285,9 @@ export default function ProductsPage() {
               {TRONIXX_ON && <Link href="/dashboard/tronixx" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50 active:scale-[0.98]">
                 <Icon name="sparkle" className="h-4 w-4" /> Ask Tronixx
               </Link>}
+              <Link href="/dashboard/labels" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50 active:scale-[0.98]">
+                <Icon name="tag" className="h-4 w-4" /> Print labels
+              </Link>
               <PrimaryLink href="/dashboard/products/new">+ Add product</PrimaryLink>
             </div>
           ) : undefined

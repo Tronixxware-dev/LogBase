@@ -113,6 +113,8 @@ export const productLinks = [
   { href: '/dashboard/adjust-stock', label: 'Adjust stock', icon: 'adjust', perms: ['adjustStock'], feature: 'products' },
   // walk the shelves with the scanner and see what is short or extra
   { href: '/dashboard/stock-count', label: 'Stock count', icon: 'scan', perms: ['adjustStock'], feature: 'products' },
+  // price and barcode stickers
+  { href: '/dashboard/labels', label: 'Print labels', icon: 'tag', perms: ['viewStock', 'manageProducts'], feature: 'products' },
   // goods that have expired or are about to (from the expiry dates typed on purchases)
   { href: '/dashboard/expiry', label: 'Expiry dates', icon: 'calendar', perms: ['adjustStock', 'manageProducts', 'managePurchases'], feature: 'products' },
   // for the business types that have Sales, Purchases is Sales > Buy
@@ -139,7 +141,9 @@ export const billingLink = { href: '/dashboard/billing', label: 'Billing', icon:
 export const dataLink = { href: '/dashboard/data', label: 'Import & export', icon: 'data' };
 export const profileLink = { href: '/dashboard/profile', label: 'Your profile', icon: 'user' };
 // Settings (the hub of cards) and the approvals inbox
-export const settingsLink = { href: '/dashboard/settings', label: 'Settings', icon: 'settings' };
+// The online shop: the owner's page of products that customers open from a link. It has its own big card in the menu (not a plain item).
+export const onlineShopLink = { href: '/dashboard/settings/online-shop', label: 'Online shop', icon: 'store', ownerOnly: true, feature: 'products' };
+export const settingsLink = { href: '/dashboard/settings', label: 'Settings', icon: 'settings', excludePaths: ['/dashboard/settings/online-shop'] };
 export const approvalsLink = { href: '/dashboard/approvals', label: 'Approvals', icon: 'approve' };
 // alerts page (the bell opens a short list; this is the full one)
 // a referrer (someone the admin linked to a referral code) gets this in their menu
@@ -204,8 +208,10 @@ export function visibleLinks({ can, isOwner, businessType = DEFAULT_BUSINESS_TYP
   // (no Billing item inside the store app: plans are not sold there)
   const owner = isOwner ? [approvalsLink, teamLink, storesLink, dataLink, ...(isPlansHidden() ? [] : [billingLink]), ...referrals, settingsLink].filter((l) => isShown(l, access)) : [];
   // a staff has Settings too (their profile and alerts), and "My requests" once the administrator has switched a rule on
+  // the big Online shop card near the top of the menu
+  const featured = [onlineShopLink].filter((l) => isShown(l, access));
   const account = isOwner ? [] : [...(approvalsOn ? [{ ...approvalsLink, label: 'My requests' }] : []), ...referrals, settingsLink];
-  return { top, products, owner, account };
+  return { top, products, owner, account, featured };
 }
 
 // The links and their sub-menu items in one flat list (for the quick-search and the page title).
@@ -218,7 +224,7 @@ export function pageTitleFor(pathname, { can, isOwner }) {
   const { top, products, owner } = visibleLinks({ can, isOwner, businessType: null });
   const showsRecordItem = top.some((l) => l.label === 'Record sale');
   // (Purchases is also Sales > Buy: the page keeps the name Purchases)
-  const all = [...products, ...flattenLinks(top), ...owner, profileLink, settingsLink, approvalsLink, alertsLink, referralsLink, agentLink];
+  const all = [...products, ...flattenLinks(top), ...owner, onlineShopLink, profileLink, settingsLink, approvalsLink, alertsLink, referralsLink, agentLink];
   // the longest matching address wins, so /dashboard/sales/new beats /dashboard/sales
   const match = all
     .filter((l) => isActive(pathname, l, showsRecordItem))

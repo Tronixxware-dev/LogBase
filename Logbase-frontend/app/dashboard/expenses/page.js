@@ -18,6 +18,7 @@ import PageHeader from '@/components/PageHeader';
 import { BarList, SERIES_PURCHASES } from '@/components/charts';
 import FilterBar, { optionsFrom } from '@/components/FilterBar';
 import { ErrorBanner, Field, LoadingState, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
+import { confirmPin } from '@/lib/pinGuard';
 
 // Money spent that is not stock: rent, salaries, transport, power... It is taken off the profit on the
 // Overview to give the net profit. Administrator only.
@@ -88,6 +89,7 @@ export default function ExpensesPage() {
 
   async function remove(expense) {
     if (!window.confirm(`Delete this expense of ${formatMoney(expense.amount)}?`)) return;
+    if (!(await confirmPin('delete this expense'))) return;
     setError('');
     setSuccess('');
     setRemoving(expense._id);

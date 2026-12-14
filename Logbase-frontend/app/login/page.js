@@ -6,7 +6,9 @@ import { googleAuth, login, setToken } from '@/lib/api';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { useNativeApp } from '@/lib/nativeApp';
-import { startLightAfterSignIn } from '@/lib/theme';
+import { afterSignInTheme } from '@/lib/theme';
+import { clearPin, markUnlocked, pinDevice, setPinSetup } from '@/lib/appLock';
+import PinSignIn from '@/components/PinSignIn';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +17,12 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleted, setDeleted] = useState(false); // sent here right after deleting the account
+  const [account, setAccount] = useState(null); // the account remembered on this phone: it signs in with its PIN
+  const [usePassword, setUsePassword] = useState(false);
+
+  useEffect(() => {
+    if (inApp) setAccount(pinDevice());
+  }, [inApp]);
 
   useEffect(() => {
     let flagged = false;
@@ -42,9 +50,15 @@ export default function LoginPage() {
     return '/dashboard';
   }
 
-  function enter(data) {
+  // byPin: signed in with the PIN. A password sign-in in the app starts over with a new PIN (the old one may be forgotten).
+  function enter(data, { byPin = false } = {}) {
     setToken(data.token);
-    startLightAfterSignIn();
+    afterSignInTheme();
+    markUnlocked();
+    if (inApp && !byPin) {
+      clearPin();
+      setPinSetup(true);
+    }
     router.push(data.user && data.user.role === 'agent' ? '/agent' : nextPage());
   }
 
@@ -80,6 +94,46 @@ export default function LoginPage() {
       setError(err.message);
       setLoading(false);
     }
+  }
+
+  const first = account && account.name ? String(account.name).trim().split(/\s+/)[0] : '';
+
+  // after "Log out" the app opens on the PIN screen of the account it remembers (the password form is one tap away)
+  if (inApp && account && !usePassword) {
+    return (
+      <AuthShell
+        title={first ? `Welcome back, ${first}` : 'Welcome back'}
+        subtitle="Enter your PIN to open LogBase."
+        footer={
+          <>
+            <button type="button" onClick={() => setUsePassword(true)} className="font-medium text-primary hover:underline">
+              Forgot PIN? Use password
+            </button>
+            <span className="mx-2 text-gray-300">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearPin();
+                setAccount(null);
+              }}
+              className="font-medium text-primary hover:underline"
+            >
+              Not you?
+            </button>
+          </>
+        }
+      >
+        <PinSignIn
+          account={account}
+          onSuccess={(data) => enter(data, { byPin: true })}
+          onUsePassword={(message) => {
+            clearPin();
+            setAccount(null);
+            setError(message);
+          }}
+        />
+      </AuthShell>
+    );
   }
 
   return (

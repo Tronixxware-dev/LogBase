@@ -633,7 +633,7 @@ html.native-app a:active { opacity: 0.7; }
 
 /* room for the tab bar at the bottom of every page, and the home bar under it */
 @media (max-width: 1023px) {
-  html.native-app .app-main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  html.native-app .app-main { padding-top: 0.5rem; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
 /* opening a page slides it in from the right instead of fading up */

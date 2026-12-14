@@ -20,6 +20,7 @@ import { PERMISSIONS, PRESETS, DEFAULT_STAFF_PERMISSIONS } from '@/lib/permissio
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import Avatar from '@/components/Avatar';
+import { confirmPin } from '@/lib/pinGuard';
 import {
   ErrorBanner,
   Field,
@@ -124,6 +125,7 @@ function RoleForm({ initialName = '', initialPermissions = [], submitLabel = 'Sa
   const [error, setError] = useState('');
 
   async function save() {
+    if (!(await confirmPin('change what this role can do'))) return;
     if (!name.trim()) {
       setError('Give the role a name, like Cashier or Night shift');
       return;

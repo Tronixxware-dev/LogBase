@@ -54,13 +54,13 @@ function BackButton({ className = '' }) {
   );
 }
 
-// Inside the store app the top-left button is the business: its logo, or the avatar. It opens the Profile page, and from the Profile page it goes back to the Overview.
+// Inside the store app the top-left button is the business: its logo, or the avatar. It opens Settings.
 function BusinessBadge({ logoUrl, name, onProfile }) {
   const [from, to] = colourFor(name);
   return (
     <Link
-      href={onProfile ? '/dashboard' : '/dashboard/profile'}
-      aria-label={onProfile ? 'Back to overview' : 'Your profile'}
+      href={onProfile ? '/dashboard' : '/dashboard/settings'}
+      aria-label={onProfile ? 'Back to overview' : 'Settings'}
       className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-black shadow-xs transition active:scale-95"
     >
       {logoUrl ? (

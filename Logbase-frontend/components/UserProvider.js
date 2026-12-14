@@ -7,7 +7,7 @@ import { queueCounts } from '@/lib/outbox';
 import { userCan } from '@/lib/permissions';
 import { settingsOf } from '@/lib/settings';
 import { LogoLoader } from '@/components/LogoLoader';
-import { clearAppLock } from '@/lib/appLock';
+import { authPageTheme } from '@/lib/theme';
 import { hideSplash } from '@/lib/nativeSplash';
 import { stopPush } from '@/lib/push';
 
@@ -79,8 +79,9 @@ export function UserProvider({ children }) {
       // the saved-sales store could not be read: do not block signing out
     }
     await stopPush(); // this phone stops getting this person's alerts (needs the sign-in, so before it is cleared)
-    clearAppLock(); // the PIN belongs to the person who set it
+    // (the app lock PIN stays on this phone: it is asked again when they sign back in later; see lib/appLock.js claimLock)
     clearToken();
+    authPageTheme();
     router.replace('/login');
   }, [router, user]);
 

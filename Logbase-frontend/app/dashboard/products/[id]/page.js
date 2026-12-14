@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   addVariant,
@@ -13,6 +14,7 @@ import {
   uploadProductImages,
 } from '@/lib/api';
 import { useUser } from '@/components/UserProvider';
+import { confirmPin } from '@/lib/pinGuard';
 import { useShops } from '@/lib/shops';
 import { forShop } from '@/lib/shopStorage';
 import PageHeader from '@/components/PageHeader';
@@ -233,6 +235,11 @@ export default function ProductDetailPage() {
       packList = made.packs;
     }
 
+    // a new price is a sensitive change: the store app asks for the PIN first
+    if (product && (Number(form.sellingPrice) !== Number(product.sellingPrice) || (isOwner && Number(form.costPrice) !== Number(product.costPrice)))) {
+      if (!(await confirmPin('change the price of this product'))) return;
+    }
+
     setSaving(true);
     let anySaved = false; // did at least one step reach the server?
     try {
@@ -321,6 +328,7 @@ export default function ProductDetailPage() {
       `Delete "${product.name}"? It will be removed from your products list. Past sales and purchases are kept.`
     );
     if (!ok) return;
+    if (!(await confirmPin(`delete ${product.name}`))) return;
 
     setError('');
     setDeleting(true);
@@ -357,14 +365,19 @@ export default function ProductDetailPage() {
         backHref="/dashboard/products"
         backLabel="Back to products"
         action={
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleting || saving}
-            className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-          >
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/dashboard/labels?product=${product._id}`} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              Print label
+            </Link>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting || saving}
+              className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
+          </div>
         }
       />
 

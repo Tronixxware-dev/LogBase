@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { googleAuth, registerBusiness, setToken } from '@/lib/api';
-import { startLightAfterSignIn } from '@/lib/theme';
+import { applyAsAgent, googleAuth, registerBusiness, setToken } from '@/lib/api';
+import { afterSignInTheme } from '@/lib/theme';
+import { clearPin, markUnlocked, setPinSetup } from '@/lib/appLock';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField, PasswordHint } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { Icon } from '@/components/Icons';
@@ -70,6 +71,57 @@ function PlanPicker({ plan, interval, onPlan, onInterval, onDone }) {
   );
 }
 
+// "Register as a Sales Agent": an application, not an account. The Programme Desk looks at it and sends an acceptance email with a link.
+function AgentApply() {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', city: '', about: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await applyAsAgent(form);
+      setSent(true);
+    } catch (err) {
+      setError(err.message || 'The application could not be sent. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-sm text-green-900">
+        <p className="text-base font-semibold">Application received</p>
+        <p className="mt-2 leading-relaxed">
+          Thank you, {form.name.trim().split(/\s+/)[0]}. The LogBase Programme Desk will look at it. If you are accepted, we send an email to <span className="break-all font-medium">{form.email}</span> with a link to set your password.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <AuthError>{error}</AuthError>
+      <p className="text-sm text-gray-600">Earn by helping shops in your area start using LogBase. Tell us about yourself. If you are accepted, we email you a link to set up your Sales Agent page.</p>
+      <AuthField label="Full name" icon="user" name="name" value={form.name} onChange={change} required autoComplete="name" placeholder="e.g. Amaka Obi" />
+      <AuthField label="Email" icon="mail" type="email" name="email" value={form.email} onChange={change} required autoComplete="email" placeholder="you@example.com" />
+      <AuthField label="Phone number" icon="phone" type="tel" name="phone" value={form.phone} onChange={change} required autoComplete="tel" inputMode="tel" placeholder="e.g. 0800 000 0000" />
+      <AuthField label="Town or city (optional)" icon="pin" name="city" value={form.city} onChange={change} autoComplete="address-level2" placeholder="Where you will work" />
+      <AuthField label="Tell us about yourself (optional)" icon="note" name="about" value={form.about} onChange={change} maxLength={400} placeholder="Any sales or shop experience" />
+      <div className="pt-1">
+        <AuthButton loading={loading} loadingText="Sending…">
+          Send my application
+        </AuthButton>
+      </div>
+    </form>
+  );
+}
+
 const selectClass =
   'h-12 w-full appearance-none rounded-xl border border-gray-300 bg-white pl-11 pr-10 text-sm text-gray-900 shadow-xs transition hover:border-gray-400';
 
@@ -91,9 +143,19 @@ export default function SignupPage() {
   const [interval, setInterval] = useState('monthly');
   const [showPlans, setShowPlans] = useState(false);
   const [showReferral, setShowReferral] = useState(false);
+  const [mode, setMode] = useState('business'); // 'business' | 'agent' (register as a Sales Agent)
   const [google, setGoogle] = useState(null); // { credential, email, name } once a Google account is chosen and there is no LogBase account yet
   const picked = PLANS.find((p) => p.key === plan) || PLANS[0];
   const type = BUSINESS_TYPES.find((t) => t.key === form.businessType) || BUSINESS_TYPES[0];
+
+  // …/signup?as=agent opens the Sales Agent form
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('as') === 'agent') setMode('agent');
+    } catch {
+      // the business form stays
+    }
+  }, []);
 
   // a link that carries a plan (…/signup?plan=starter&interval=yearly, from the pricing section) has it picked already
   useEffect(() => {
@@ -138,7 +200,12 @@ export default function SignupPage() {
 
   function enter(data) {
     setToken(data.token);
-    startLightAfterSignIn();
+    afterSignInTheme();
+    markUnlocked();
+    if (inApp) {
+      clearPin();
+      setPinSetup(true); // the app offers to create a PIN once the dashboard opens
+    }
     router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
   }
 
@@ -148,7 +215,7 @@ export default function SignupPage() {
     e.preventDefault();
     setError('');
     const digits = form.phone.replace(/\D/g, '');
-    if (!/^\+?[0-9\s\-()]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15) return setError('Enter your phone number (for example 08012345678)');
+    if (!/^\+?[0-9\s\-()]+$/.test(form.phone.trim()) || digits.length < 7 || digits.length > 15) return setError('Enter your phone number');
     if (!google) {
       if (form.password.length < 8) return setError('The password must be at least 8 characters');
       if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) return setError('The password must have at least one letter and one number');
@@ -198,8 +265,8 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      title="Create your LogBase account"
-      subtitle={google ? 'One last step: tell us about your business.' : "Set up your business in a minute. You'll be signed in as the administrator."}
+      title={mode === 'agent' ? 'Become a LogBase Sales Agent' : 'Create your LogBase account'}
+      subtitle={mode === 'agent' ? 'Apply to join the field team.' : google ? 'One last step: tell us about your business.' : "Set up your business in a minute. You'll be signed in as the administrator."}
       footer={
         <>
           Already have an account?{' '}
@@ -209,9 +276,30 @@ export default function SignupPage() {
         </>
       }
     >
-      <AuthError>{error}</AuthError>
+      {!google && (
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1" role="group" aria-label="What are you signing up as?">
+          {[
+            { value: 'business', label: 'My business' },
+            { value: 'agent', label: 'Sales agent' },
+          ].map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => setMode(o.value)}
+              aria-pressed={mode === o.value}
+              className={`rounded-lg px-3 py-2 text-sm transition ${mode === o.value ? 'bg-white font-medium text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {!google && googleSignInConfigured && !inApp && (
+      {mode === 'agent' && !google && <AgentApply />}
+
+      {(mode === 'business' || google) && <AuthError>{error}</AuthError>}
+
+      {(mode === 'business' || google) && !google && googleSignInConfigured && !inApp && (
         <>
           <GoogleButton onCredential={handleGoogle} text="signup_with" />
           <AuthDivider>or sign up with email</AuthDivider>
@@ -229,6 +317,7 @@ export default function SignupPage() {
         </div>
       )}
 
+      {(mode === 'business' || google) && (
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthField label="Business name" icon="store" name="businessName" value={form.businessName} onChange={handleChange} required autoComplete="organization" placeholder="e.g. Adeyemi & Sons" />
 
@@ -251,7 +340,7 @@ export default function SignupPage() {
           <p className="mt-1.5 text-xs text-gray-500">{type.blurb}</p>
         </div>
 
-        <AuthField label="Phone number" icon="phone" type="tel" name="phone" value={form.phone} onChange={handleChange} required autoComplete="tel" inputMode="tel" placeholder="e.g. 08012345678" />
+        <AuthField label="Phone number" icon="phone" type="tel" name="phone" value={form.phone} onChange={handleChange} required autoComplete="tel" inputMode="tel" placeholder="e.g. 0800 000 0000" />
 
         {!google && (
           <>
@@ -268,7 +357,7 @@ export default function SignupPage() {
             />
             <p className="-mt-2 text-xs text-gray-500">You will use this email to log in.</p>
 
-            <AuthField label="Your name" icon="user" name="ownerName" value={form.ownerName} onChange={handleChange} required autoComplete="name" placeholder="Samuel" />
+            <AuthField label="Full name" icon="user" name="ownerName" value={form.ownerName} onChange={handleChange} required autoComplete="name" placeholder="e.g. Amaka Obi" />
 
             <div>
               <AuthField
@@ -325,6 +414,7 @@ export default function SignupPage() {
           </AuthButton>
         </div>
       </form>
+      )}
     </AuthShell>
   );
 }

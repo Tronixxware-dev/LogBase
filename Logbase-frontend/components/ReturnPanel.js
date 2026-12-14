@@ -3,6 +3,7 @@
 import { notifySuccess } from '@/lib/feedback';
 import { useMemo, useState } from 'react';
 import { createReturn } from '@/lib/api';
+import { confirmPin } from '@/lib/pinGuard';
 import { formatMoney } from '@/lib/format';
 import { previewReturn, RETURN_REASONS, REFUND_METHODS } from '@/lib/returns';
 import { ErrorBanner, Field, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
@@ -75,6 +76,7 @@ export default function ReturnPanel({ lines, hasCustomer, onDone }) {
       setConfirming(true);
       return;
     }
+    if (!(await confirmPin('process this return'))) return;
     setSaving(true);
     try {
       const items = returnable

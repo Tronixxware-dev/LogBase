@@ -806,6 +806,38 @@ export function acceptAgentInvite(token, payload) {
   return apiRequest(`/agent/invite/${encodeURIComponent(token)}`, { method: 'POST', body: payload });
 }
 
+// PIN sign-in on a phone (store apps). set: { pin, deviceId? } -> { deviceId, secret }; reset adds the account password (Forgot PIN).
+export function setDevicePin(payload) {
+  return apiRequest('/auth/device-pin', { method: 'POST', body: payload, auth: true });
+}
+
+export function resetDevicePin(payload) {
+  return apiRequest('/auth/device-pin/reset', { method: 'POST', body: payload, auth: true });
+}
+
+export function removeDevicePin(deviceId) {
+  return apiRequest('/auth/device-pin', { method: 'DELETE', body: { deviceId }, auth: true });
+}
+
+// payload: { userId, deviceId, secret, pin } -> { token, user } like a password login
+export function pinLogin(payload) {
+  return apiRequest('/auth/pin-login', { method: 'POST', body: payload });
+}
+
+// "Register as a Sales Agent" on the sign-up page: payload { name, email, phone, city?, about? }. Only saves an application.
+export function applyAsAgent(payload) {
+  return apiRequest('/agent/apply', { method: 'POST', body: payload });
+}
+
+// Admin: the applications nobody has answered yet, and closing one (status: 'accepted' | 'declined')
+export function adminAgentApplications() {
+  return apiRequest('/admin/agent-applications', { auth: true });
+}
+
+export function adminCloseAgentApplication(id, status) {
+  return apiRequest(`/admin/agent-applications/${id}`, { method: 'PATCH', body: { status }, auth: true });
+}
+
 // Send the "accepted" email again (a new link; the old one stops working). Answers { invite: { sent, reason, link }, ...the agent }
 export function adminInviteAgent(id) {
   return apiRequest(`/admin/agents/${id}/invite`, { method: 'POST', auth: true });

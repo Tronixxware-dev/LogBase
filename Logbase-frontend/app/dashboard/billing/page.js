@@ -22,6 +22,7 @@ import { useAndroidApp, usePlansHidden } from '@/lib/nativeApp';
 import { buyPlan, googleBillingAvailable, manageInGooglePlay, restorePlan } from '@/lib/googleBilling';
 import { businessTypeOf, isOrderBased } from '@/lib/businessTypes';
 import { ErrorBanner, LoadingState, cardClass, primaryButtonClass } from '@/components/ui';
+import { confirmPin } from '@/lib/pinGuard';
 
 const PLAN_ORDER = ['free', 'starter', 'business'];
 
@@ -212,6 +213,7 @@ function BillingScreen() {
     setError('');
     setNotice(null);
     if (action === 'remove' && !window.confirm('Remove your saved card? Your plan will not renew by itself any more.')) return;
+    if (action === 'remove' && !(await confirmPin('remove your saved card'))) return;
     setRenewBusy(true);
     try {
       const result = action === 'remove' ? await removeSavedCard() : await setAutoRenew(action === 'on');

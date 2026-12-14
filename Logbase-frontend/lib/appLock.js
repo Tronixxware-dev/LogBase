@@ -8,6 +8,9 @@
 
 const PIN_KEY = 'logbase_app_pin'; // "salt:hash" of the 4-digit PIN
 const FACE_KEY = 'logbase_app_lock'; // Face ID / fingerprint is switched on
+const OWNER_KEY = 'logbase_app_pin_owner'; // whose PIN it is (the account that set it)
+const DEVICE_KEY = 'logbase_pin_device'; // this phone's PIN sign-in: { userId, name, photoUrl, deviceId, secret }
+const SETUP_KEY = 'logbase_pin_setup'; // "ask to create a PIN" (set right after a password sign-in in the app)
 export const PIN_LENGTH = 4;
 export const MAX_PIN_TRIES = 5;
 
@@ -93,6 +96,65 @@ export function setFaceLockEnabled(on) {
   } catch {
     // storage blocked: the choice cannot be saved
   }
+  if (!on) forgetFacePin();
+}
+
+// ---- Face ID / fingerprint to SIGN IN after logging out ----
+// The PIN is kept in the phone's secure storage (iPhone Keychain / Android Keystore), locked by the face or fingerprint: it only
+// comes out after a live face / fingerprint check. The login screen then signs in with it exactly as if it had been typed.
+// Needs a recent native plugin: an older store build just never offers it (the PIN keypad is always there).
+const FACE_SERVER = 'com.mylogbase.app.pinlogin';
+const ACCESS_BIOMETRY_ANY = 2; // survives a new fingerprint being added
+
+export function faceSignInSupported() {
+  const p = plugin();
+  return Boolean(p && typeof p.getSecureCredentials === 'function' && typeof p.setCredentials === 'function');
+}
+
+// keeps the PIN behind the face / fingerprint; false when this phone or build cannot
+export async function storeFacePin(userId, pin) {
+  const p = plugin();
+  if (!p || !faceSignInSupported() || !userId || !/^\d{4}$/.test(pin)) return false;
+  try {
+    await p.setCredentials({ username: String(userId), password: pin, server: FACE_SERVER, accessControl: ACCESS_BIOMETRY_ANY });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// shows the face / fingerprint check and returns the PIN, or '' when it was not recognised or cancelled
+export async function readFacePin(userId) {
+  const p = plugin();
+  if (!p || !faceSignInSupported()) return '';
+  try {
+    const c = await p.getSecureCredentials({ server: FACE_SERVER, reason: 'Sign in to LogBase', title: 'LogBase', subtitle: 'Sign in to LogBase' });
+    return c && String(c.username) === String(userId) && /^\d{4}$/.test(c.password || '') ? c.password : '';
+  } catch {
+    return '';
+  }
+}
+
+// can the login screen offer Face ID for this account? (it was turned on, a PIN was stored behind it, and the phone can do it)
+export async function faceSignInReady(userId) {
+  const p = plugin();
+  if (!p || !userId || !faceLockEnabled() || !faceSignInSupported() || !(await biometricAvailable())) return false;
+  try {
+    const r = await p.isCredentialsSaved({ server: FACE_SERVER });
+    return Boolean(r && r.isSaved);
+  } catch {
+    return false;
+  }
+}
+
+export function forgetFacePin() {
+  const p = plugin();
+  if (!p || typeof p.deleteCredentials !== 'function') return;
+  try {
+    Promise.resolve(p.deleteCredentials({ server: FACE_SERVER })).catch(() => {});
+  } catch {
+    // nothing stored
+  }
 }
 
 // asks the phone for the face / fingerprint; true when it was recognised, false when it was not or was cancelled
@@ -137,12 +199,13 @@ function newSalt() {
   }
 }
 
-export async function setPin(pin) {
+export async function setPin(pin, ownerId) {
   if (!/^\d{4}$/.test(pin)) return false;
   const salt = newSalt();
   const hash = await digest(`${salt}:${pin}`);
   try {
     localStorage.setItem(PIN_KEY, `${salt}:${hash}`);
+    if (ownerId) localStorage.setItem(OWNER_KEY, String(ownerId));
     return true;
   } catch {
     return false;
@@ -158,17 +221,87 @@ export async function checkPin(pin) {
   return (await digest(`${salt}:${pin}`)) === hash;
 }
 
-// removing the PIN removes the lock, so Face ID (which sits on top of it) goes too
+// ---- PIN sign-in on this phone (see utils / controllers/devicePinController.js on the server) ----
+// After a password sign-in the person creates a PIN. The phone then remembers who they are and a secret the server made for it,
+// so after "Log out" the app opens on a PIN screen for that account instead of the email and password form.
+export function pinDevice() {
+  try {
+    const v = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null');
+    return v && v.userId && v.deviceId && v.secret ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePinDevice(info) {
+  try {
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(info));
+  } catch {
+    // storage blocked: the PIN still locks the app, but signing in with it cannot be remembered
+  }
+}
+
+export function clearPinDevice() {
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    // nothing to remove
+  }
+}
+
+// asked to create a PIN after the next screen opens (a password sign-in in the app sets this)
+export function wantsPinSetup() {
+  return read(SETUP_KEY) === '1';
+}
+
+export function setPinSetup(on) {
+  try {
+    if (on) localStorage.setItem(SETUP_KEY, '1');
+    else localStorage.removeItem(SETUP_KEY);
+  } catch {
+    // it just is not asked
+  }
+}
+
+// removing the PIN removes the lock, so Face ID (which sits on top of it) goes too, and so does signing in with it
 export function clearPin() {
+  clearPinDevice();
   try {
     localStorage.removeItem(PIN_KEY);
+    localStorage.removeItem(OWNER_KEY);
   } catch {
     // nothing to do
   }
   setFaceLockEnabled(false);
 }
 
-// forget the whole lock (used when someone logs out of this phone)
+// The PIN stays on the phone when its owner logs out (they set it once, it is still there when they log back in).
+// It is only removed when a DIFFERENT account signs in on this phone, or by "Forgot PIN? Log out", or after too many wrong tries.
+export function claimLock(userId) {
+  if (!userId || !hasPin()) return;
+  const owner = read(OWNER_KEY);
+  if (!owner) {
+    // a PIN set before owners were recorded: it belongs to whoever is signed in now
+    try {
+      localStorage.setItem(OWNER_KEY, String(userId));
+    } catch {
+      // fine: it is claimed again next time
+    }
+    return;
+  }
+  if (owner !== String(userId)) clearAppLock();
+}
+
+// right after typing the password the person is not asked for the PIN as well
+export function markUnlocked() {
+  try {
+    sessionStorage.setItem('lb_unlocked', '1');
+  } catch {
+    // it just asks once more
+  }
+}
+
+// forget the whole lock (the PIN is forgotten, or another account is using this phone)
 export function clearAppLock() {
   clearPin();
   try {

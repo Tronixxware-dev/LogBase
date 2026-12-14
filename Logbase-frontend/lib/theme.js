@@ -1,17 +1,38 @@
 // Light / dark theme. The choice is kept on this device. Until someone picks one, the website follows the device setting and the store app is dark.
+// The log in and sign up pages always open dark (unless the person switched it on that page): after signing in, the website goes back to the
+// person's own choice (or the device setting) and the store app starts in light mode.
 
 export const THEME_KEY = 'logbase_theme';
+const AUTH_KEY = 'lb_auth_theme'; // the theme picked on the log in / sign up page, for this visit only
 
 // Runs in the page <head> before anything is drawn, so a dark screen never flashes white first.
-export const themeInitScript = `(function(){try{if(navigator.userAgent.indexOf('LogBaseApp')>-1){document.documentElement.classList.add('native-app')}}catch(e){}try{var t=localStorage.getItem('${THEME_KEY}');if(t!=='light'&&t!=='dark'){t=navigator.userAgent.indexOf('LogBaseApp')>-1?'dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}if(t==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`;
+export const themeInitScript = `(function(){try{if(navigator.userAgent.indexOf('LogBaseApp')>-1){document.documentElement.classList.add('native-app')}}catch(e){}try{var t=localStorage.getItem('${THEME_KEY}');var p=location.pathname;if(p==='/login'||p==='/signup'||p.indexOf('/signup/')===0){var a=null;try{a=sessionStorage.getItem('${AUTH_KEY}')}catch(e){}t=(a==='light'||a==='dark')?a:'dark'}else if(t!=='light'&&t!=='dark'){t=navigator.userAgent.indexOf('LogBaseApp')>-1?'dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}if(t==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`;
 
-// The store app starts in light mode after every sign-in (the person can still switch to dark; that choice then stays until the next sign-in).
-export function startLightAfterSignIn() {
+// After signing in: the store app starts in light mode (the person can still switch to dark; that choice then stays until the next sign-in),
+// and the website goes back to the person's own choice or the device setting (the log in page itself was dark).
+export function afterSignInTheme() {
   try {
     if (String(navigator.userAgent || '').indexOf('LogBaseApp') > -1) setTheme('light');
+    else applyTheme(readStoredTheme() || systemTheme());
   } catch {
     // the theme stays as it was
   }
+  try {
+    sessionStorage.removeItem(AUTH_KEY);
+  } catch {
+    // nothing to clear
+  }
+}
+
+// Signing out takes the person to the log in page, which is dark.
+export function authPageTheme() {
+  let picked = null;
+  try {
+    picked = sessionStorage.getItem(AUTH_KEY);
+  } catch {
+    // dark
+  }
+  applyTheme(picked === 'light' ? 'light' : 'dark');
 }
 
 export function readStoredTheme() {
@@ -42,6 +63,11 @@ export function applyTheme(theme) {
 // Saves the choice on this device and applies it straight away.
 export function setTheme(theme) {
   applyTheme(theme);
+  try {
+    sessionStorage.setItem(AUTH_KEY, theme);
+  } catch {
+    // only the auth pages use this
+  }
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {

@@ -129,7 +129,7 @@ export default function OfflineStatus() {
   const canSell = can('recordSales');
 
   return (
-    <div className="mb-4 space-y-2 print:hidden" data-section="offline-status">
+    <div className="mb-4 space-y-2 empty:hidden print:hidden" data-section="offline-status">
       {!online && (
         <Strip tone="warn">
           <span>

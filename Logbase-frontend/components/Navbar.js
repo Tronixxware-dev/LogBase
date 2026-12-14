@@ -122,6 +122,29 @@ function NavGroup({ link, pathname, showsRecordItem, label, onNavigate }) {
   );
 }
 
+// A big, coloured menu card (the Online shop): it stands out from the plain items around it.
+function FeaturedItem({ link, pathname, onNavigate }) {
+  const active = isActive(pathname, link);
+  return (
+    <Link
+      href={link.href}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      className={`brand-gradient group relative mb-3 mt-1 flex items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-4 shadow-md transition hover:shadow-lg active:scale-[0.98] ${active ? 'ring-2 ring-teal-300' : ''}`}
+    >
+      <span className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" aria-hidden="true" />
+      <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/30">
+        <Icon name={link.icon} className="h-6 w-6" />
+      </span>
+      <span className="relative min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold text-white">{link.label}</span>
+        <span className="block truncate text-xs text-teal-50/90">Sell on the web, get orders on WhatsApp</span>
+      </span>
+      <Icon name="arrowUpRight" className="relative h-4 w-4 shrink-0 text-white/80 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
 function businessNameOf(user) {
   const b = user?.business;
   return user?.businessName || (b && typeof b === 'object' && b.name) || 'LogBase';
@@ -131,7 +154,7 @@ function SidebarContent({ pathname, user, isOwner, can, logout, onNavigate }) {
   const businessType = businessTypeOf(user);
   const approvalsOn = anyPolicyOn(settingsOf(user).approvalPolicies);
   const { pendingApprovals } = useAlerts();
-  const { top: visibleTop, products: visibleProducts, owner: visibleOwner, account: visibleAccount } = visibleLinks({ can, isOwner, businessType, approvalsOn, isReferrer: Boolean(user && user.isReferrer), isAgent: Boolean(user && user.isAgent) });
+  const { top: visibleTop, products: visibleProducts, owner: visibleOwner, account: visibleAccount, featured: visibleFeatured } = visibleLinks({ can, isOwner, businessType, approvalsOn, isReferrer: Boolean(user && user.isReferrer), isAgent: Boolean(user && user.isAgent) });
   const showsRecordItem = visibleTop.some((l) => l.label === 'Record sale');
 
   // (the pages that are only in the quick search, like Inventory, have no menu item)
@@ -150,6 +173,9 @@ function SidebarContent({ pathname, user, isOwner, can, logout, onNavigate }) {
       </Link>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-6 pt-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-22px),transparent)]">
+        {visibleFeatured.map((link) => (
+          <FeaturedItem key={link.href} link={link} pathname={pathname} onNavigate={onNavigate} />
+        ))}
         {visibleTop.filter((l) => !l.searchOnly).map((link) => {
           const Item = link.children ? NavGroup : NavItem;
           return (

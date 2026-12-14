@@ -12,6 +12,7 @@ import { useShops } from '@/lib/shops';
 import PageHeader from '@/components/PageHeader';
 import PackQuantity from '@/components/PackQuantity';
 import { piecesFor, stockInPacks, stockLabel } from '@/lib/packs';
+import { confirmPin } from '@/lib/pinGuard';
 import {
   ErrorBanner,
   Field,
@@ -80,6 +81,7 @@ export default function AdjustStockPage() {
     if (hasVariants && !variant) return setError(`Choose which colour / size of ${product.name}`);
     if (quantity === '' || Number(quantity) < 0) return setError(type === 'count' ? 'Enter how many you counted' : 'Enter how many units');
     if (info.noteRequired && !note.trim()) return setError('Add a short note explaining this change');
+    if (!(await confirmPin('change your stock'))) return;
 
     setSaving(true);
     try {

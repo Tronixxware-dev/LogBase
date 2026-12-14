@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import DataTable from '@/components/DataTable';
 import { Badge, EmptyState, ErrorBanner, Field, ListTotal, LoadingState, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
-import { adminAgents, adminCreateAgent } from '@/lib/api';
+import { adminAgentApplications, adminAgents, adminCloseAgentApplication, adminCreateAgent } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { notifySuccess } from '@/lib/feedback';
 import { Panel, StatCard, useLoad } from '@/components/admin/ui';
@@ -32,6 +32,28 @@ export default function AdminAgentsPage() {
   const [problem, setProblem] = useState('');
   const [made, setMade] = useState(null);
   const [picked, setPicked] = useState(null);
+  // people who applied on the sign-up page, waiting for an answer
+  const apps = useLoad(() => adminAgentApplications(), []);
+  const [fromApp, setFromApp] = useState(null); // the application the open form was filled from
+  const [appProblem, setAppProblem] = useState('');
+
+  function acceptApplication(a) {
+    setFromApp(a);
+    setPicked(null);
+    setForm({ ...EMPTY, name: a.name, phone: a.phone, email: a.email, notes: [a.city, a.about].filter(Boolean).join(' · ').slice(0, 300) });
+    setOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function declineApplication(a) {
+    setAppProblem('');
+    try {
+      await adminCloseAgentApplication(a.id, 'declined');
+      apps.reload({ quiet: true });
+    } catch (err) {
+      setAppProblem(err.message || 'The application could not be closed');
+    }
+  }
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -42,6 +64,11 @@ export default function AdminAgentsPage() {
     try {
       const result = await adminCreateAgent({ ...form, userId: picked ? picked._id : undefined });
       setMade({ ...result.agent, invite: result.invite || null });
+      if (fromApp) {
+        // the person who applied is now an agent: close their application
+        adminCloseAgentApplication(fromApp.id, 'accepted').then(() => apps.reload({ quiet: true })).catch(() => {});
+        setFromApp(null);
+      }
       setForm(EMPTY);
       setPicked(null);
       setOpen(false);
@@ -98,7 +125,14 @@ export default function AdminAgentsPage() {
             <Link href="/admin/agents/weekly" className={secondaryButtonClass}>
               Weekly bonus check
             </Link>
-            <button type="button" onClick={() => setOpen((v) => !v)} className={primaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => {
+                if (open) setFromApp(null);
+                setOpen((v) => !v);
+              }}
+              className={primaryButtonClass}
+            >
               {open ? 'Cancel' : '+ New Sales Agent'}
             </button>
           </div>
@@ -143,8 +177,34 @@ export default function AdminAgentsPage() {
         </div>
       )}
 
+      {apps.data && apps.data.applications.length > 0 && (
+        <Panel title={`Applications to look at (${apps.data.applications.length})`} className="mb-6">
+          <p className="mb-3 text-sm text-gray-500">People who asked to be Sales Agents on the sign-up page. Accepting opens the form filled in, and adding them sends the acceptance email.</p>
+          <ErrorBanner message={appProblem} />
+          <ul className="divide-y divide-gray-100">
+            {apps.data.applications.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900">{a.name}</p>
+                  <p className="text-xs text-gray-500">{[a.phone, a.email, a.city].filter(Boolean).join(' · ')}</p>
+                  {a.about && <p className="mt-1 text-sm text-gray-600">{a.about}</p>}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={() => acceptApplication(a)} className={primaryButtonClass}>
+                    Accept
+                  </button>
+                  <button type="button" onClick={() => declineApplication(a)} className={secondaryButtonClass}>
+                    Decline
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       {open && (
-        <Panel title="New Sales Agent" className="mb-6">
+        <Panel title={fromApp ? `New Sales Agent: ${fromApp.name}` : 'New Sales Agent'} className="mb-6">
           <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
             <PersonPicker
               picked={picked}
