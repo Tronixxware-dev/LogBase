@@ -90,8 +90,10 @@ const shapes = {
   team: people('#0d9488', '#5eead4'),
   user: (
     <>
-      <circle cx="24" cy="16" r="9" fill="#8b5cf6" />
-      <path d="M7 42a17 17 0 0 1 34 0z" fill="#c4b5fd" />
+      <rect x="6" y="6" width="16" height="16" rx="8" fill="#22c55e" />
+      <rect x="26" y="6" width="16" height="16" rx="8" fill="#f97316" />
+      <rect x="6" y="26" width="16" height="16" rx="8" fill="#3b82f6" />
+      <rect x="26" y="26" width="16" height="16" rx="8" fill="#a855f7" />
     </>
   ),
   expenses: (
@@ -174,12 +176,7 @@ const shapes = {
       </g>
     </>
   ),
-  wrench: (
-    <>
-      {sq('#475569')}
-      <path d="M31 12a7 7 0 0 0-6.500 9.500L12.500 33.500a3.200 3.200 0 0 0 4.500 4.500l12-12A7 7 0 0 0 36 17l-4 4-4-1-1-4z" fill="#fbbf24" />
-    </>
-  ),
+  wrench: null,
   shirt: (
     <>
       <path d="M17 6l-12 8 5 8 5-3v22h18V19l5 3 5-8-12-8c-1 3-3.500 5-7 5s-6-2-7-5z" fill="#f43f5e" />
@@ -314,13 +311,13 @@ const shapes = {
   ),
   menu: (
     <>
-      <rect x="6" y="6" width="16" height="16" rx="8" fill="#22c55e" />
-      <rect x="26" y="6" width="16" height="16" rx="8" fill="#f97316" />
-      <rect x="6" y="26" width="16" height="16" rx="8" fill="#3b82f6" />
-      <rect x="26" y="26" width="16" height="16" rx="8" fill="#a855f7" />
+      <circle cx="24" cy="16" r="9" fill="#8b5cf6" />
+      <path d="M7 42a17 17 0 0 1 34 0z" fill="#c4b5fd" />
     </>
   ),
 };
+
+shapes.wrench = shapes.store; // the repair menu uses the online shop icon
 
 export const hasColorIcon = (name) => Object.prototype.hasOwnProperty.call(shapes, name);
 
