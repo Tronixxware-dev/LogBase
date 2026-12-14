@@ -224,10 +224,6 @@ export default function PublicShopPage() {
         <a href="https://mylogbase.com" className="font-semibold text-primary hover:underline">
           LogBase
         </a>
-        {' · '}
-        <a href="https://mylogbase.com/signup" className="hover:underline">
-          Get your own free online shop
-        </a>
       </footer>
 
       <a href={whatsappLink(shop.whatsapp, hello)} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white shadow-lg sm:hidden">
