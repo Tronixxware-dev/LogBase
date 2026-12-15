@@ -390,6 +390,7 @@ export default function ProductDetailPage() {
           onChange={handleFieldChange}
           hasVariants={hasVariants}
           totalStock={totalStock}
+          productId={id}
         />
       </div>
 

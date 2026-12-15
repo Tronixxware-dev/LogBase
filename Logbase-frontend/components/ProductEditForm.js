@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import Link from 'next/link';
 import BrandInput from '@/components/BrandInput';
 import { Suggestions, useHints } from '@/components/HintLists';
 import CategoryPicker from '@/components/CategoryPicker';
@@ -19,7 +20,7 @@ import { Field, inputClass } from '@/components/ui';
 // onChange:    called with (fieldName, newValue)
 // hasVariants: true when stock is tracked per colour / size
 // totalStock:  total shown for products with colours / sizes
-export default function ProductEditForm({ form, onChange, hasVariants, totalStock }) {
+export default function ProductEditForm({ form, onChange, hasVariants, totalStock, productId }) {
   const { isOwner } = useUser();
   const { multiple } = useShops();
   const { hints } = useHints();
@@ -28,6 +29,17 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
   function handle(e) {
     onChange(e.target.name, e.target.value);
   }
+
+  // with several stores each store's count is changed with Adjust stock: a shortcut that opens it for this product
+  const adjustLink =
+    multiple && productId ? (
+      <Link
+        href={`/dashboard/adjust-stock?product=${productId}&type=count`}
+        className="mt-2 inline-flex items-center rounded-lg border border-primary px-3 py-1.5 text-sm font-medium text-primary transition active:scale-95"
+      >
+        Change stock for this store
+      </Link>
+    ) : null;
 
   return (
     <div className="space-y-4">
@@ -89,6 +101,7 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
         {hasVariants ? (
           <Field label={multiple ? 'In stock here' : 'In stock'} hint="Add up from the colours / sizes below.">
             <input value={totalStock} disabled className={`${inputClass} bg-gray-50`} />
+            {adjustLink}
           </Field>
         ) : (
           <Field
@@ -106,6 +119,7 @@ export default function ProductEditForm({ form, onChange, hasVariants, totalStoc
               disabled={multiple}
               className={`${inputClass}${multiple ? ' bg-gray-50' : ''}`}
             />
+            {adjustLink}
           </Field>
         )}
         <Field label="Reorder alert at">

@@ -1,7 +1,7 @@
 'use client';
 
 import { notifySuccess } from '@/lib/feedback';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { listProducts, createStockAdjustment, listStockAdjustments } from '@/lib/api';
 import { formatDateTime, formatMoney, variantLabel } from '@/lib/format';
@@ -58,6 +58,24 @@ export default function AdjustStockPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [load, scopeReady]);
+
+  // coming from a product page ("Adjust stock" button there): open with that product and the reason already chosen
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (openedFromLink.current || products.length === 0) return;
+    openedFromLink.current = true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const wanted = params.get('product');
+      if (wanted && products.some((p) => p._id === wanted)) {
+        setProductId(wanted);
+        const reason = params.get('type');
+        if (reason && ADJUST_TYPES.some((t) => t.value === reason)) setType(reason);
+      }
+    } catch {
+      // no address to read: the page just opens empty
+    }
+  }, [products]);
 
   const product = useMemo(() => products.find((p) => p._id === productId) || null, [products, productId]);
   const hasVariants = Boolean(product && product.variants && product.variants.length > 0);
