@@ -16,6 +16,23 @@ export default function PushSetup() {
   const signedIn = Boolean(user);
   const [state, setState] = useState('unknown');
   const [hidden, setHidden] = useState(true);
+  const [incoming, setIncoming] = useState(null);
+
+  // an alert that arrives while the app is open: show it as a banner at the top for a few seconds
+  useEffect(() => {
+    if (!inApp) return undefined;
+    let t = null;
+    const onPush = (e) => {
+      setIncoming((e && e.detail) || null);
+      clearTimeout(t);
+      t = setTimeout(() => setIncoming(null), 6000);
+    };
+    window.addEventListener('lb-push-received', onPush);
+    return () => {
+      window.removeEventListener('lb-push-received', onPush);
+      clearTimeout(t);
+    };
+  }, [inApp]);
 
   useEffect(() => {
     if (!inApp || !signedIn) return undefined;
@@ -43,7 +60,28 @@ export default function PushSetup() {
     };
   }, [inApp, signedIn, router]);
 
-  if (!inApp || !signedIn || hidden || (state !== 'prompt' && state !== 'prompt-with-rationale')) return null;
+  const banner = incoming && (incoming.title || incoming.body) ? (
+    <button
+      type="button"
+      onClick={() => {
+        const link = incoming.link;
+        setIncoming(null);
+        if (typeof link === 'string' && link.startsWith('/')) router.push(link);
+      }}
+      className="fixed inset-x-3 z-[100] flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-lg"
+      style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white">
+        <Icon name="bell" className="h-[18px] w-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-gray-900">{incoming.title}</span>
+        {incoming.body && <span className="mt-0.5 block text-xs leading-snug text-gray-600">{incoming.body}</span>}
+      </span>
+    </button>
+  ) : null;
+
+  if (!inApp || !signedIn || hidden || (state !== 'prompt' && state !== 'prompt-with-rationale')) return banner;
 
   async function turnOn() {
     const result = await enablePush();
@@ -60,6 +98,8 @@ export default function PushSetup() {
   }
 
   return (
+    <>
+    {banner}
     <div className="mb-4 flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white">
         <Icon name="bell" className="h-[18px] w-[18px]" />
@@ -77,5 +117,6 @@ export default function PushSetup() {
         </div>
       </div>
     </div>
+    </>
   );
 }

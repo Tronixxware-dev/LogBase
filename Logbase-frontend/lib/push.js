@@ -139,6 +139,15 @@ export async function startPush(onOpen) {
         note('error', text);
         finish({ ok: false, message: `The phone could not get an alert token from Apple or Google: ${text}` });
       });
+      // an alert that arrives while the app is open on screen: the phone does not show it, so the app shows its own banner
+      await p.addListener('pushNotificationReceived', (n) => {
+        try {
+          const link = n && n.data && n.data.link;
+          window.dispatchEvent(new CustomEvent('lb-push-received', { detail: { title: n && n.title, body: n && n.body, link: typeof link === 'string' ? link : '' } }));
+        } catch {
+          // nothing to show it with: fine
+        }
+      });
       await p.addListener('pushNotificationActionPerformed', (action) => {
         const link = action && action.notification && action.notification.data && action.notification.data.link;
         if (typeof link === 'string' && link.startsWith('/') && openLink) openLink(link);
