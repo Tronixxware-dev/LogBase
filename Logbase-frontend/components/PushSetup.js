@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import { Icon } from '@/components/Icons';
-import { BrandMark } from '@/components/Navbar';
 import { useNativeApp } from '@/lib/nativeApp';
 import { autoAsked, dismissPrompt, enablePush, markAutoAsked, promptDismissed, pushPermission, startPush } from '@/lib/push';
 
@@ -78,7 +77,11 @@ export default function PushSetup() {
           }}
           className="relative flex w-full items-start gap-3 text-left"
         >
-          <span className="shrink-0 rounded-[14px] ring-1 ring-teal-400/50"><BrandMark className="h-10 w-10" /></span>
+          <svg viewBox="8 10 48 46" className="h-10 w-10 shrink-0" role="img" aria-label="LogBase" strokeWidth="2.5" strokeLinejoin="round">
+            <path d="M32 33 51 42 32 51 13 42Z" fill="#0d9488" stroke="#0d9488" transform="translate(32 33) scale(1.15) translate(-32 -33)" />
+            <path d="M32 24 51 33 32 42 13 33Z" fill="#14b8a6" stroke="#14b8a6" transform="translate(32 33) scale(1.15) translate(-32 -33)" />
+            <path d="M32 15 51 24 32 33 13 24Z" fill="#2dd4bf" stroke="#2dd4bf" transform="translate(32 33) scale(1.15) translate(-32 -33)" />
+          </svg>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold leading-tight">{incoming.title}</span>
             {incoming.body && <span className="mt-1 block text-[13px] leading-snug text-white/90">{incoming.body}</span>}
