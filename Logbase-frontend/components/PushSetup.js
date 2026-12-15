@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/components/UserProvider';
 import { Icon } from '@/components/Icons';
+import { BrandMark } from '@/components/Navbar';
 import { useNativeApp } from '@/lib/nativeApp';
 import { autoAsked, dismissPrompt, enablePush, markAutoAsked, promptDismissed, pushPermission, startPush } from '@/lib/push';
 
@@ -25,7 +26,7 @@ export default function PushSetup() {
     const onPush = (e) => {
       setIncoming((e && e.detail) || null);
       clearTimeout(t);
-      t = setTimeout(() => setIncoming(null), 6000);
+      t = setTimeout(() => setIncoming(null), 10000);
     };
     window.addEventListener('lb-push-received', onPush);
     return () => {
@@ -61,24 +62,34 @@ export default function PushSetup() {
   }, [inApp, signedIn, router]);
 
   const banner = incoming && (incoming.title || incoming.body) ? (
-    <button
-      type="button"
-      onClick={() => {
-        const link = incoming.link;
-        setIncoming(null);
-        if (typeof link === 'string' && link.startsWith('/')) router.push(link);
-      }}
-      className="fixed inset-x-3 z-[100] flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-lg"
-      style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
-    >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black text-white">
-        <Icon name="bell" className="h-[18px] w-[18px]" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-gray-900">{incoming.title}</span>
-        {incoming.body && <span className="mt-0.5 block text-xs leading-snug text-gray-600">{incoming.body}</span>}
-      </span>
-    </button>
+    <div className="fixed inset-x-3 z-[100]" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
+      <div
+        className="relative overflow-hidden rounded-2xl p-3.5 pr-10 text-white shadow-xl"
+        style={{ backgroundColor: '#000', border: '1px solid rgba(45, 212, 191, 0.45)', boxShadow: '0 12px 30px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(13 148 136 / 0.15)' }}
+        role="alert"
+      >
+        <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-teal-400/15" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => {
+            const link = incoming.link;
+            setIncoming(null);
+            if (typeof link === 'string' && link.startsWith('/')) router.push(link);
+          }}
+          className="relative flex w-full items-start gap-3 text-left"
+        >
+          <span className="shrink-0 rounded-[14px] ring-1 ring-teal-400/50"><BrandMark className="h-10 w-10" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-tight">{incoming.title}</span>
+            {incoming.body && <span className="mt-1 block text-[13px] leading-snug text-white/90">{incoming.body}</span>}
+            <span className="mt-1.5 block text-[11px] font-medium uppercase tracking-wide text-teal-300">LogBase · now</span>
+          </span>
+        </button>
+        <button type="button" onClick={() => setIncoming(null)} aria-label="Close" className="absolute right-2.5 top-2.5 rounded-full p-1 text-white/80 active:bg-white/20">
+          <Icon name="close" className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
   ) : null;
 
   if (!inApp || !signedIn || hidden || (state !== 'prompt' && state !== 'prompt-with-rationale')) return banner;

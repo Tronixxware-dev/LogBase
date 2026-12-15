@@ -69,6 +69,48 @@ export function markAutoAsked() {
   }
 }
 
+// A short two-note chime for the app's own banner. The phone only lets a page make sound after the person has touched the screen once,
+// so the first touch unlocks it.
+let audio = null;
+function unlockAudio() {
+  try {
+    if (!audio) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = new Ctx();
+    }
+    if (audio.state === 'suspended') audio.resume();
+  } catch {
+    // no sound: fine
+  }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  window.addEventListener('touchend', unlockAudio, { once: true, passive: true });
+}
+export function playChime() {
+  try {
+    unlockAudio();
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime;
+    [[880, 0], [1318.5, 0.14]].forEach(([freq, at]) => {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + at);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.45);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(t + at);
+      osc.stop(t + at + 0.5);
+    });
+  } catch {
+    // no sound: fine
+  }
+}
+
 let listening = false;
 let openLink = null;
 let waiter = null; // connectPhone() waits here for the phone's token
@@ -140,9 +182,19 @@ export async function startPush(onOpen) {
         finish({ ok: false, message: `The phone could not get an alert token from Apple or Google: ${text}` });
       });
       // an alert that arrives while the app is open on screen: the phone does not show it, so the app shows its own banner
-      await p.addListener('pushNotificationReceived', (n) => {
+      await p.addListener('pushNotificationReceived', async (n) => {
         try {
           const link = n && n.data && n.data.link;
+          // when the phone itself already showed the alert (kept in the notification bar), the app's banner would only double it
+          try {
+            await new Promise((r) => setTimeout(r, 500));
+            const delivered = await p.getDeliveredNotifications();
+            const list = (delivered && delivered.notifications) || [];
+            if (list.some((x) => x && x.title === (n && n.title) && (x.body || '') === ((n && n.body) || ''))) return;
+          } catch {
+            // cannot tell: show the app's banner
+          }
+          playChime();
           window.dispatchEvent(new CustomEvent('lb-push-received', { detail: { title: n && n.title, body: n && n.body, link: typeof link === 'string' ? link : '' } }));
         } catch {
           // nothing to show it with: fine
