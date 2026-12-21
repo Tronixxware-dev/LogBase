@@ -14,7 +14,7 @@ import CopyButton from '@/components/admin/CopyButton';
 import PersonPicker from '@/components/admin/PersonPicker';
 import { signupLink } from '@/lib/referrals';
 
-const EMPTY = { name: '', phone: '', email: '', code: '', rank: 'agent', notes: '' };
+const EMPTY = { name: '', phone: '', email: '', code: '', rank: 'agent', workMode: 'field', notes: '' };
 const RANKS = [
   { value: 'agent', label: 'Sales Agent (10% of renewals)' },
   { value: 'senior', label: 'Senior Sales Agent (20%)' },
@@ -40,7 +40,7 @@ export default function AdminAgentsPage() {
   function acceptApplication(a) {
     setFromApp(a);
     setPicked(null);
-    setForm({ ...EMPTY, name: a.name, phone: a.phone, email: a.email, notes: [a.city, a.about].filter(Boolean).join(' · ').slice(0, 300) });
+    setForm({ ...EMPTY, name: a.name, phone: a.phone, email: a.email, workMode: a.workMode === 'remote' ? 'remote' : 'field', notes: [a.city, a.about].filter(Boolean).join(' · ').slice(0, 300) });
     setOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -122,6 +122,9 @@ export default function AdminAgentsPage() {
         subtitle="The field team. Each agent gets an ID number and a referral code, and is paid by the Sales Agent plan: New Shop Bonus, renewals, weekly and monthly bonuses."
         action={
           <div className="flex flex-wrap gap-2">
+            <Link href="/admin/agents/withdrawals" className={secondaryButtonClass}>
+              Withdrawals{data && data.summary.pendingWithdrawals > 0 ? ` (${data.summary.pendingWithdrawals})` : ''}
+            </Link>
             <Link href="/admin/agents/weekly" className={secondaryButtonClass}>
               Weekly bonus check
             </Link>
@@ -185,7 +188,9 @@ export default function AdminAgentsPage() {
             {apps.data.applications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-900">{a.name}</p>
+                  <p className="font-medium text-gray-900">
+                    {a.name} <Badge tone={a.workMode === 'remote' ? 'teal' : 'gray'}>{a.workMode === 'remote' ? 'Remote' : 'Field'}</Badge>
+                  </p>
                   <p className="text-xs text-gray-500">{[a.phone, a.email, a.city].filter(Boolean).join(' · ')}</p>
                   {a.about && <p className="mt-1 text-sm text-gray-600">{a.about}</p>}
                 </div>
@@ -234,6 +239,12 @@ export default function AdminAgentsPage() {
                     {r.label}
                   </option>
                 ))}
+              </select>
+            </Field>
+            <Field label="How they work" hint="Remote agents reach shops by phone, WhatsApp and online demos. Same pay; their weekly reach target is higher.">
+              <select value={form.workMode} onChange={set('workMode')} className={inputClass}>
+                <option value="field">Field: visits shops in person</option>
+                <option value="remote">Remote: phone, WhatsApp and online</option>
               </select>
             </Field>
             <Field label="Code (optional)" hint="Leave empty and a code is made for you. Letters and numbers only.">

@@ -56,8 +56,14 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   useEffect(() => {
     hideSplash(); // the login / sign-up screen is the app's first real screen: the launch picture can fade away
   }, []);
+  // on a phone in dark mode these screens are total black, edge to edge (see ".auth-page" and "auth-black" in app/globals.css)
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('auth-black');
+    return () => root.classList.remove('auth-black');
+  }, []);
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="auth-page grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* brand panel */}
       <aside className="brand-gradient relative hidden overflow-hidden px-12 py-12 text-white lg:flex lg:flex-col">
         <div

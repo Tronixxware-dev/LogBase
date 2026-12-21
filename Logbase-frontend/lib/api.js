@@ -369,6 +369,12 @@ export function askTronixx({ message, images, history }) {
   return apiRequest('/tronixx/products', { method: 'POST', auth: true, body: { message, images, history }, timeoutMs: 70000 });
 }
 
+// Scan notebook (administrator only): reads photos of a handwritten stock book and returns a row per product line.
+// Nothing is saved by this call; the rows are checked on the page and then added with importProducts.
+export function scanNotebook(images) {
+  return apiRequest('/tronixx/notebook', { method: 'POST', auth: true, body: { images }, timeoutMs: 150000 });
+}
+
 export function updateProduct(id, payload) {
   return apiRequest(`/products/${id}`, { method: 'PUT', body: payload, auth: true });
 }
@@ -790,6 +796,16 @@ export function sendAgentMail(payload) {
   return apiRequest('/agent/mail', { method: 'POST', body: payload, auth: true });
 }
 
+// Withdrawals. The agent saves a bank account (payload { bankName, accountNumber, accountName }) and asks to withdraw everything
+// that can be withdrawn now (once a day). The Programme Desk sends the money and marks it paid.
+export function saveAgentBank(payload) {
+  return apiRequest('/agent/bank', { method: 'PUT', body: payload, auth: true });
+}
+
+export function requestAgentWithdrawal() {
+  return apiRequest('/agent/withdraw', { method: 'POST', auth: true });
+}
+
 // payload: { day? ('YYYY-MM-DD', today or the last 6 days), visits, demos, notes? }
 export function saveAgentLog(payload) {
   return apiRequest('/agent/log', { method: 'PUT', body: payload, auth: true });
@@ -824,7 +840,7 @@ export function pinLogin(payload) {
   return apiRequest('/auth/pin-login', { method: 'POST', body: payload });
 }
 
-// "Register as a Sales Agent" on the sign-up page: payload { name, email, phone, city?, about? }. Only saves an application.
+// "Register as a Sales Agent" on the sign-up page: payload { name, email, phone, workMode ('field' | 'remote'), city?, about? }. Only saves an application.
 export function applyAsAgent(payload) {
   return apiRequest('/agent/apply', { method: 'POST', body: payload });
 }
@@ -860,6 +876,21 @@ export function adminAgent(id) {
 // payload: any of { name, phone, email, rank, isActive, notes, userId (null = unlink the LogBase account) }
 export function adminUpdateAgent(id, payload) {
   return apiRequest(`/admin/agents/${id}`, { method: 'PATCH', body: payload, auth: true });
+}
+
+// Admin: the withdrawal requests of the Sales Agents (status: 'pending' (default) | 'paid' | 'rejected' | 'all')
+export function adminAgentWithdrawals(status) {
+  return apiRequest(`/admin/agent-withdrawals${query({ status })}`, { auth: true });
+}
+
+// The money was sent to the agent's bank account (reference = the transfer reference, optional)
+export function adminPayAgentWithdrawal(id, reference = '') {
+  return apiRequest(`/admin/agent-withdrawals/${id}/pay`, { method: 'POST', body: { reference }, auth: true });
+}
+
+// Turn a request down with a reason; the money goes back to the agent's balance
+export function adminRejectAgentWithdrawal(id, reason) {
+  return apiRequest(`/admin/agent-withdrawals/${id}/reject`, { method: 'POST', body: { reason }, auth: true });
 }
 
 // Records that everything the agent is owed has been paid to them

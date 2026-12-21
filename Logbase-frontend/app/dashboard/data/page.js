@@ -26,6 +26,7 @@ import { PERIODS, periodFromDay, periodQuery } from '@/lib/expenses';
 import { useShops } from '@/lib/shops';
 import { forShop } from '@/lib/shopStorage';
 import PageHeader from '@/components/PageHeader';
+import { TRONIXX_ON } from '@/lib/tronixx';
 import { ErrorBanner, cardClass, inputClass, primaryButtonClass } from '@/components/ui';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -456,6 +457,13 @@ export default function DataPage() {
       <PageHeader title="Import & export" subtitle="Move your records in and out of LogBase with spreadsheet (CSV) files. Only you can see this page." />
       <ExportSection />
       <ImportSection />
+      {TRONIXX_ON && (
+        <div className={`${cardClass} mt-6 p-5`}>
+          <h2 className="text-base font-semibold text-gray-900">Have an old stock notebook?</h2>
+          <p className="mt-1 text-sm text-gray-500">Take photos of its pages and LogBase reads the products for you to check, so you do not have to type them.</p>
+          <Link href="/dashboard/scan-notebook" className={`${primaryButtonClass} mt-4`}>Scan notebook</Link>
+        </div>
+      )}
     </>
   );
 }

@@ -10,6 +10,7 @@ import { ThemeIconButton } from '@/components/ThemeToggle';
 import CommandPalette from '@/components/CommandPalette';
 import InstallButton from '@/components/InstallButton';
 import StoreSwitcher from '@/components/StoreSwitcher';
+import WatchHowButton from '@/components/WatchHowButton';
 import NotificationBell from '@/components/NotificationBell';
 import { useShops } from '@/lib/shops';
 import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
@@ -147,13 +148,18 @@ export default function TopBar() {
             type="button"
             onClick={openSearch}
             aria-label="Search"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-xs transition active:scale-95 md:hidden"
+            // on a very narrow phone with a store switcher there is no room for the search button too (the page name would be squeezed out)
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-xs transition active:scale-95 md:hidden ${switcherShown ? 'max-[359px]:hidden' : ''}`}
           >
             <Icon name="search" className="h-5 w-5" />
           </button>
           <InstallButton variant="pill" className="hidden sm:inline-flex" />
+          <WatchHowButton />
           <NotificationBell />
-          <ThemeIconButton />
+          {/* inside the phone app the light / dark switch lives in the menu (More), so the bar keeps room for the page name */}
+          <span className={inApp ? 'hidden shrink-0 sm:block' : 'shrink-0'}>
+            <ThemeIconButton />
+          </span>
         </div>
       </div>
       <CommandPalette />

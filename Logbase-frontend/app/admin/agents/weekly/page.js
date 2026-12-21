@@ -47,14 +47,17 @@ export default function AdminAgentsWeeklyPage() {
       render: (r) => (
         <span>
           <span className="font-medium text-gray-900">{r.name}</span>
-          <span className="block text-xs text-gray-500">{r.agentNo}</span>
+          <span className="block text-xs text-gray-500">
+            {r.agentNo}
+            {r.workMode === 'remote' ? ' · Remote' : ''}
+          </span>
         </span>
       ),
     },
-    { key: 'visits', label: `Visits (${data ? data.targets.visits : 40})`, align: 'right', render: (r) => <span className={data && r.visits >= data.targets.visits ? 'font-semibold text-emerald-700' : ''}>{r.visits}</span> },
-    { key: 'demos', label: `Demos (${data ? data.targets.demos : 15})`, align: 'right', render: (r) => <span className={data && r.demos >= data.targets.demos ? 'font-semibold text-emerald-700' : ''}>{r.demos}</span> },
+    { key: 'visits', label: `Visits or people reached (${data ? data.targets.visits : 40})`, align: 'right', render: (r) => <span className={r.visits >= (r.targets || data.targets).visits ? 'font-semibold text-emerald-700' : ''}>{r.visits}{r.workMode === 'remote' && <span className="block text-xs font-normal text-gray-400">of {r.targets.visits}</span>}</span> },
+    { key: 'demos', label: `Demos (${data ? data.targets.demos : 15})`, align: 'right', render: (r) => <span className={r.demos >= (r.targets || data.targets).demos ? 'font-semibold text-emerald-700' : ''}>{r.demos}</span> },
     { key: 'registrations', label: `Registered (${data ? data.targets.registrations : 8})`, align: 'right', render: (r) => (
-        <span className={data && r.registrations >= data.targets.registrations ? 'font-semibold text-emerald-700' : ''}>
+        <span className={r.registrations >= (r.targets || data.targets).registrations ? 'font-semibold text-emerald-700' : ''}>
           {r.registrations}
           {r.signups > r.registrations && <span className="block text-xs font-normal text-gray-400">{r.signups} signed up, {r.signups - r.registrations} with no product</span>}
         </span>
@@ -94,7 +97,7 @@ export default function AdminAgentsWeeklyPage() {
 
   return (
     <>
-      <PageHeader title="Weekly bonus check" subtitle="Monday to Sunday. Credit the bonus after the week is over; the agent is then paid on Friday." backHref="/admin/agents" backLabel="All Sales Agents" />
+      <PageHeader title="Weekly bonus check" subtitle="Monday to Sunday. Credit the bonus after the week is over; the agent can then withdraw it from their Money page." backHref="/admin/agents" backLabel="All Sales Agents" />
 
       <Panel className="mb-6">
         <div className="grid gap-3 sm:grid-cols-3 sm:items-end">

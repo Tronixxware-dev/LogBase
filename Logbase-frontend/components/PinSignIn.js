@@ -8,8 +8,9 @@ import { faceSignInReady, readFacePin } from '@/lib/appLock';
 // "Welcome back": the account remembered on this phone signs in with its 4-digit PIN (no email or password), or with Face ID /
 // fingerprint when the person turned it on (the PIN is then released from the phone's secure storage and used the same way).
 // account: { userId, name, deviceId, secret } from lib/appLock.js pinDevice().
-// onSuccess(data) gets { token, user }; onUsePassword(message) is called when the PIN cannot be used any more
+// onSuccess(data) gets { token, user }; onUsePassword(message, code) is called when the PIN cannot be used any more
 // (the phone was forgotten, too many wrong PINs, the password changed) so the password form can take over.
+// code is the server's PIN_DEVICE_GONE or PIN_LOCKED: the login page keeps the PIN on the phone for the first and forgets it for the second.
 export default function PinSignIn({ account, onSuccess, onUsePassword }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ export default function PinSignIn({ account, onSuccess, onUsePassword }) {
         onSuccess(data);
       } catch (err) {
         if (err.code === 'PIN_DEVICE_GONE' || err.code === 'PIN_LOCKED') {
-          onUsePassword(err.message);
+          onUsePassword(err.message, err.code);
           return;
         }
         setError(err.message || 'Could not sign in. Try again.');

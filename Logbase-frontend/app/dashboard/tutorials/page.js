@@ -7,6 +7,19 @@ import { TutorialModal, useTutorialSet } from '@/components/WatchHowButton';
 import { businessTypeOf } from '@/lib/businessTypes';
 import { SETS, extraVideosForType, posterUrl } from '@/lib/tutorialVideos';
 
+// The button that starts the "where to tap" tour (NavTour listens for this event).
+function TourButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event('logbase:start-tour'))}
+      className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-medium text-primary shadow-xs transition active:scale-[0.98]"
+    >
+      Show me around the app
+    </button>
+  );
+}
+
 // One small card for a video: its picture, a play button and its title.
 function VideoCard({ setId, video, label, onPlay }) {
   return (
@@ -43,7 +56,7 @@ export default function TutorialsPage() {
   if (!setId) {
     return (
       <div>
-        <PageHeader title="Video tutorials" subtitle="Short videos that show you how to use LogBase." />
+        <PageHeader title="Video tutorials" subtitle="Short videos that show you how to use LogBase." action={<TourButton />} />
         <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
           Videos for your kind of business are coming soon.
         </div>
@@ -56,7 +69,7 @@ export default function TutorialsPage() {
 
   return (
     <div>
-      <PageHeader title="Video tutorials" subtitle="Short videos that show you how to use LogBase. Watch them in order, or pick the one you need." />
+      <PageHeader title="Video tutorials" subtitle="Short videos that show you how to use LogBase. Watch them in order, or pick the one you need." action={<TourButton />} />
 
       {ids.length > 1 && (
         <div className="mb-5 flex flex-wrap gap-2">

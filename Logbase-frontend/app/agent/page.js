@@ -11,6 +11,7 @@ import { signupLink } from '@/lib/referrals';
 import QrImage from '@/components/QrImage';
 import Avatar from '@/components/Avatar';
 import { Card, Empty, Note, Ring, Target, greeting, plural } from '@/components/agent/parts';
+import { REACH_LABEL } from '@/lib/agentOffer';
 
 // A Sales Agent's home: what they are owed, their code, today's write-up, this week's targets and this month's milestone.
 // The pay plan is the one in the Sales Agent Programme Handbook (the server works everything out; see utils/agents.js).
@@ -41,11 +42,14 @@ function Hero({ name, photoUrl, agent, totals }) {
       </div>
 
       <div className="relative mt-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-teal-50/80">Waiting to be paid</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-teal-50/80">Available to withdraw</p>
         <p className="tabular mt-1 text-4xl font-semibold tracking-tight sm:text-5xl">{formatMoney(totals.owed)}</p>
         <p className="mt-2 max-w-md text-xs leading-relaxed text-teal-50/80">
-          {totals.held > 0 ? `${formatMoney(totals.held)} of it is held until ${formatDate(totals.nextPayableOn)}. A New Shop Bonus is paid 30 days after you earn it.` : 'Paid to your bank account by the Programme Desk.'}
+          {totals.held > 0 ? `${formatMoney(totals.held)} of it is held until ${formatDate(totals.nextPayableOn)}.` : 'Yours to withdraw today, and every day.'}
         </p>
+        <Link href="/agent/money" className="mt-3 inline-flex h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-teal-800 shadow-sm transition hover:bg-teal-50">
+          Withdraw
+        </Link>
       </div>
 
       <dl className="relative mt-6 grid grid-cols-3 gap-2 border-t border-white/20 pt-4 text-center sm:text-left">
@@ -127,13 +131,13 @@ function Overview({ data, followUp, goShops }) {
 
       <Card title="This week" action={<Badge tone={week.credited ? 'green' : week.qualifies ? 'teal' : 'gray'}>{week.credited ? 'Bonus credited' : week.qualifies ? 'Targets reached' : `${formatMoney(week.bonus)} bonus`}</Badge>}>
         <div className="grid grid-cols-3 gap-2">
-          <Ring label="Shops visited" value={week.visits} target={week.targets.visits} />
+          <Ring label={REACH_LABEL[data.agent.workMode] || REACH_LABEL.field} value={week.visits} target={week.targets.visits} />
           <Ring label="Demos given" value={week.demos} target={week.targets.demos} />
           <Ring label="Businesses registered" value={week.registrations} target={week.targets.registrations} />
         </div>
         <Note>
-          Reach all three by Sunday to earn the {formatMoney(week.bonus)} Weekly Activity Bonus. A registration counts once the business has added a product. The Programme Desk checks the week, then pays on Friday.
-          {last ? ` Last week: ${last.credited ? 'bonus credited' : last.qualifies ? 'targets reached, waiting for the Programme Desk to credit it' : `${last.visits} visits, ${last.demos} demos, ${last.registrations} registrations (targets not reached)`}.` : ''}
+          Reach all three by Sunday to earn the {formatMoney(week.bonus)} Weekly Activity Bonus. A registration counts once the business has added a product. The Programme Desk checks the week and credits the bonus, and you can then withdraw it.
+          {last ? ` Last week: ${last.credited ? 'bonus credited' : last.qualifies ? 'targets reached, waiting for the Programme Desk to credit it' : `${last.visits} ${data.agent.workMode === 'remote' ? 'people reached' : 'visits'}, ${last.demos} demos, ${last.registrations} registrations (targets not reached)`}.` : ''}
         </Note>
       </Card>
 
@@ -219,7 +223,7 @@ function LogNudge({ data }) {
     <Link href="/agent/log" className={`${cardClass} flex items-center justify-between gap-3 p-4 transition hover:shadow-md sm:p-5`}>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-gray-900">{today ? "Today's day is written up" : 'Write up your day'}</span>
-        <span className="block text-xs text-gray-500">{today ? `${today.visits} visits · ${today.demos} demos. Tap to change it.` : 'Add the shops you visited and the demos you gave. It counts towards your weekly bonus.'}</span>
+        <span className="block text-xs text-gray-500">{today ? `${today.visits} ${data.agent.workMode === 'remote' ? 'reached' : 'visits'} · ${today.demos} demos. Tap to change it.` : data.agent.workMode === 'remote' ? 'Add the people you reached and the demos you gave. It counts towards your weekly bonus.' : 'Add the shops you visited and the demos you gave. It counts towards your weekly bonus.'}</span>
       </span>
       <Badge tone={today ? 'green' : 'amber'}>{today ? 'Done' : 'To do'}</Badge>
     </Link>

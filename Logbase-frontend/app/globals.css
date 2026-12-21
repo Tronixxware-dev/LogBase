@@ -704,3 +704,70 @@ html.native-app.lb-pull:not(.dark) .lb-fullscreen-loader { background: #fff; }
 }
 /* in the app the Overview's cards already show dashes while loading: no second logo on top of them (opening the app already showed the full-screen one) */
 html.native-app .lb-hide-in-app { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Log in, sign up and the other account screens, on a phone, in dark  */
+/* mode: a total black page and brighter fields. Larger screens and    */
+/* light mode (the switch on the page) are not touched.                */
+/* ------------------------------------------------------------------ */
+
+@media screen and (max-width: 1023px) {
+  html.dark.auth-black,
+  html.dark.auth-black body {
+    background-color: #000;
+    background-image: none;
+  }
+
+  html.dark .auth-page {
+    background-color: #000;
+    --page: #000;
+    --surface: #1c1c1f;
+    --color-gray-50: #0d0d0e;
+    --color-gray-100: #121214;
+    --color-gray-200: #2b2b2e;
+    --color-gray-300: #44444a;
+    --color-gray-400: #9aa4b5;
+    --color-gray-500: #c2cad8;
+    --color-gray-600: #d6dce7;
+    --color-gray-700: #e8ecf3;
+    --color-gray-800: #f4f6fa;
+    --color-gray-900: #ffffff;
+  }
+
+  /* the fields: bright, with dark ink, so they stand out on the black page */
+  html.dark .auth-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]), select, textarea) {
+    background-color: #f4f7fb;
+    color: #0b1220;
+    -webkit-text-fill-color: #0b1220;
+    caret-color: #0d9488;
+    border-color: #ffffff;
+    color-scheme: light;
+  }
+  html.dark .auth-page :is(input, textarea)::placeholder {
+    color: #64748b;
+    -webkit-text-fill-color: #64748b;
+    opacity: 1;
+  }
+  html.dark .auth-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):focus {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 4px rgb(45 212 191 / 0.35);
+  }
+  /* the phone's saved-login fill keeps the bright look instead of its own yellow or blue */
+  html.dark .auth-page input:-webkit-autofill,
+  html.dark .auth-page input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px #f4f7fb inset;
+    -webkit-text-fill-color: #0b1220;
+    caret-color: #0d0d0e;
+  }
+  /* the little icons and the show / hide button sit on the bright field, so they are dark */
+  html.dark .auth-page .relative > svg.pointer-events-none {
+    color: #475569;
+  }
+  html.dark .auth-page .relative > button[aria-label$="password"] {
+    color: #475569;
+  }
+  html.dark .auth-page .relative > button[aria-label$="password"]:hover {
+    color: #0f172a;
+    background-color: #e2e8f0;
+  }
+}

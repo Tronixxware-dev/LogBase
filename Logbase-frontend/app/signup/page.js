@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AGENT_OFFER } from '@/lib/agentOffer';
 import { applyAsAgent, googleAuth, registerBusiness, saveOrganization, setToken, uploadLogo } from '@/lib/api';
 import { BusinessPictureField } from '@/components/BusinessMark';
 import { afterSignInTheme } from '@/lib/theme';
@@ -73,8 +74,69 @@ function PlanPicker({ plan, interval, onPlan, onInterval, onDone }) {
 }
 
 // "Register as a Sales Agent": an application, not an account. The Programme Desk looks at it and sends an acceptance email with a link.
+function Naira({ value }) {
+  return <span className="whitespace-nowrap">₦{Number(value).toLocaleString('en-NG')}</span>;
+}
+
+// What an agent earns, so people can see it before they apply. The way of working changes the weekly target.
+function AgentOffer({ mode }) {
+  const o = AGENT_OFFER;
+  const t = o.weekly[mode];
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4">
+        <p className="text-base font-semibold text-teal-900">Earn with LogBase. Withdraw every day.</p>
+        <p className="mt-1 text-sm leading-relaxed text-teal-800">
+          Help shops start using LogBase and get paid for each one that gets going. Hit your weekly target for a bonus. Ask to withdraw your earnings <span className="font-semibold">any day</span>, from <Naira value={o.minWithdraw} />, straight to your bank account.
+        </p>
+      </div>
+      <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white text-sm">
+        <li className="flex items-start justify-between gap-3 px-4 py-3">
+          <span className="text-gray-700">
+            <span className="block font-medium text-gray-900">New Shop Bonus</span>
+            For every shop you sign up that pays and starts selling
+          </span>
+          <span className="shrink-0 text-right font-semibold text-gray-900">
+            <Naira value={o.newShop.starter} /> to <Naira value={o.newShop.business} />
+          </span>
+        </li>
+        <li className="flex items-start justify-between gap-3 px-4 py-3">
+          <span className="text-gray-700">
+            <span className="block font-medium text-gray-900">Renewals, for 12 months</span>
+            A share of every later payment from your shops
+          </span>
+          <span className="shrink-0 text-right font-semibold text-gray-900">
+            {o.renewalFrom}% to {o.renewalTo}%
+          </span>
+        </li>
+        <li className="flex items-start justify-between gap-3 px-4 py-3">
+          <span className="text-gray-700">
+            <span className="block font-medium text-gray-900">Weekly target bonus</span>
+            {t.reach} {mode === 'remote' ? 'people reached' : 'shops visited'}, {t.demos} demos and {t.registrations} shops registered in a week
+          </span>
+          <span className="shrink-0 text-right font-semibold text-gray-900">
+            <Naira value={o.weekly.bonus} />
+          </span>
+        </li>
+        <li className="flex items-start justify-between gap-3 px-4 py-3">
+          <span className="text-gray-700">
+            <span className="block font-medium text-gray-900">Monthly milestones</span>
+            {o.milestones.map((m) => m.shops).join(' or ')} new shops in a month
+          </span>
+          <span className="shrink-0 text-right font-semibold text-gray-900">
+            <Naira value={o.milestones[0].amount} /> or <Naira value={o.milestones[1].amount} />
+          </span>
+        </li>
+      </ul>
+      <p className="text-xs leading-relaxed text-gray-500">
+        A shop counts once it has paid and has at least 5 products and 2 sales in its first 14 days. Earnings are real: you see every naira on your Money page, and withdraw it once a day.
+      </p>
+    </div>
+  );
+}
+
 function AgentApply() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', city: '', about: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', city: '', about: '', workMode: 'field' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -105,14 +167,32 @@ function AgentApply() {
     );
   }
 
+  const modes = [
+    { value: 'field', title: 'In the field', text: 'Visit shops in your area' },
+    { value: 'remote', title: 'Remotely', text: 'Phone, WhatsApp and online' },
+  ];
+
   return (
     <form onSubmit={submit} className="space-y-4">
       <AuthError>{error}</AuthError>
-      <p className="text-sm text-gray-600">Earn by helping shops in your area start using LogBase. Tell us about yourself. If you are accepted, we email you a link to set up your Sales Agent page.</p>
+      <AgentOffer mode={form.workMode} />
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-gray-700">How do you want to work?</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {modes.map((m) => (
+            <label key={m.value} className={`cursor-pointer rounded-xl border p-3 text-sm transition ${form.workMode === m.value ? 'border-teal-500 bg-teal-50 ring-1 ring-teal-500' : 'border-gray-300 bg-white hover:border-gray-400'}`}>
+              <input type="radio" name="workMode" value={m.value} checked={form.workMode === m.value} onChange={change} className="sr-only" />
+              <span className="block font-semibold text-gray-900">{m.title}</span>
+              <span className="block text-xs text-gray-500">{m.text}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-gray-500">{form.workMode === 'remote' ? 'Work from home, a phone and data are enough. Same pay as field agents.' : 'You meet shop owners in person and help them set up.'}</p>
+      </fieldset>
       <AuthField label="Full name" icon="user" name="name" value={form.name} onChange={change} required autoComplete="name" placeholder="e.g. Amaka Obi" />
       <AuthField label="Email" icon="mail" type="email" name="email" value={form.email} onChange={change} required autoComplete="email" placeholder="you@example.com" />
       <AuthField label="Phone number" icon="phone" type="tel" name="phone" value={form.phone} onChange={change} required autoComplete="tel" inputMode="tel" placeholder="e.g. 0800 000 0000" />
-      <AuthField label="Town or city (optional)" icon="pin" name="city" value={form.city} onChange={change} autoComplete="address-level2" placeholder="Where you will work" />
+      <AuthField label="Town or city (optional)" icon="pin" name="city" value={form.city} onChange={change} autoComplete="address-level2" placeholder={form.workMode === 'remote' ? 'Where you live' : 'Where you will work'} />
       <AuthField label="Tell us about yourself (optional)" icon="note" name="about" value={form.about} onChange={change} maxLength={400} placeholder="Any sales or shop experience" />
       <div className="pt-1">
         <AuthButton loading={loading} loadingText="Sending…">
@@ -282,7 +362,7 @@ export default function SignupPage() {
   return (
     <AuthShell
       title={mode === 'agent' ? 'Become a LogBase Sales Agent' : 'Create your LogBase account'}
-      subtitle={mode === 'agent' ? 'Apply to join the field team.' : google ? 'One last step: tell us about your business.' : "Set up your business in a minute. You'll be signed in as the administrator."}
+      subtitle={mode === 'agent' ? 'Apply to join the sales team, in the field or remotely.' : google ? 'One last step: tell us about your business.' : "Set up your business in a minute. You'll be signed in as the administrator."}
       footer={
         <>
           Already have an account?{' '}

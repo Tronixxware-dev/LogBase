@@ -11,6 +11,7 @@ const FACE_KEY = 'logbase_app_lock'; // Face ID / fingerprint is switched on
 const OWNER_KEY = 'logbase_app_pin_owner'; // whose PIN it is (the account that set it)
 const DEVICE_KEY = 'logbase_pin_device'; // this phone's PIN sign-in: { userId, name, photoUrl, deviceId, secret }
 const SETUP_KEY = 'logbase_pin_setup'; // "ask to create a PIN" (set right after a password sign-in in the app)
+const SKIP_KEY = 'logbase_pin_skipped'; // the person tapped "Skip for now": do not ask again at every sign-in (they can still make one on the Profile page)
 export const PIN_LENGTH = 4;
 export const MAX_PIN_TRIES = 5;
 
@@ -210,6 +211,7 @@ export async function setPin(pin, ownerId) {
   try {
     localStorage.setItem(PIN_KEY, `${salt}:${hash}`);
     if (ownerId) localStorage.setItem(OWNER_KEY, String(ownerId));
+    localStorage.removeItem(SKIP_KEY); // a PIN exists now, so a later removal asks again
     return true;
   } catch {
     return false;
@@ -260,11 +262,36 @@ export function wantsPinSetup() {
 
 export function setPinSetup(on) {
   try {
-    if (on) localStorage.setItem(SETUP_KEY, '1');
-    else localStorage.removeItem(SETUP_KEY);
+    if (on) {
+      localStorage.setItem(SETUP_KEY, '1');
+    } else {
+      localStorage.removeItem(SETUP_KEY);
+      // the question was closed without a PIN being made ("Skip for now"): remember it, so the next sign-in does not ask again
+      if (!hasPin()) localStorage.setItem(SKIP_KEY, '1');
+    }
   } catch {
     // it just is not asked
   }
+}
+
+// the person already said "Skip for now" on this phone
+export function pinSetupSkipped() {
+  return read(SKIP_KEY) === '1';
+}
+
+export function clearPinSetupSkipped() {
+  try {
+    localStorage.removeItem(SKIP_KEY);
+  } catch {
+    // nothing to remove
+  }
+}
+
+// is the PIN on this phone this person's? (a PIN set before owners were recorded is treated as theirs, like claimLock does)
+export function pinOwnedBy(userId) {
+  if (!userId || !hasPin()) return false;
+  const owner = read(OWNER_KEY);
+  return !owner || owner === String(userId);
 }
 
 // removing the PIN removes the lock, so Face ID (which sits on top of it) goes too, and so does signing in with it
@@ -279,8 +306,8 @@ export function clearPin() {
   setFaceLockEnabled(false);
 }
 
-// The PIN stays on the phone when its owner logs out (they set it once, it is still there when they log back in).
-// It is only removed when a DIFFERENT account signs in on this phone, or by "Forgot PIN? Log out", or after too many wrong tries.
+// The PIN stays on the phone when its owner logs out (they set it once, it is still there when they log back in, with the password or the PIN).
+// It is only removed when a DIFFERENT account signs in on this phone, or by "Forgot PIN?", "Not you?" or after too many wrong tries.
 export function claimLock(userId) {
   if (!userId || !hasPin()) return;
   const owner = read(OWNER_KEY);
@@ -294,6 +321,15 @@ export function claimLock(userId) {
     return;
   }
   if (owner !== String(userId)) clearAppLock();
+}
+
+// the opposite: the next screen asks for the PIN once (used when the PIN is kept but this phone's PIN sign-in has to be linked again)
+export function markLocked() {
+  try {
+    sessionStorage.removeItem('lb_unlocked');
+  } catch {
+    // nothing to clear
+  }
 }
 
 // right after typing the password the person is not asked for the PIN as well

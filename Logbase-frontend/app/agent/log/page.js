@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/format';
 import { notifySuccess } from '@/lib/feedback';
 import { useAgent } from '@/components/agent/AgentData';
 import { Card, Empty, PageTitle } from '@/components/agent/parts';
+import { REACH_HELP, REACH_LABEL } from '@/lib/agentOffer';
 
 function lastDays(today) {
   const base = new Date(`${today}T00:00:00Z`).getTime();
@@ -60,7 +61,7 @@ function DailyLog({ data, onSaved }) {
           </select>
         </Field>
       </div>
-      <Field label="Shops visited">
+      <Field label={REACH_LABEL[data.agent.workMode] || REACH_LABEL.field} hint={REACH_HELP[data.agent.workMode] || REACH_HELP.field}>
         <input type="number" min="0" max="500" inputMode="numeric" value={visits} onChange={(e) => setVisits(e.target.value)} className={inputClass} placeholder="0" />
       </Field>
       <Field label="Demos given">
@@ -92,7 +93,7 @@ function LogTab({ data, reload }) {
       </Card>
       <Card title="Your last days">
         {logs.length === 0 ? (
-          <Empty>Nothing written up yet. Add today's visits and demos above.</Empty>
+          <Empty>Nothing written up yet. Add the numbers for today above.</Empty>
         ) : (
           <ul className="divide-y divide-gray-100">
             {logs.map((l) => (
@@ -102,7 +103,7 @@ function LogTab({ data, reload }) {
                   {l.notes && <p className="truncate text-xs text-gray-500">{l.notes}</p>}
                 </div>
                 <p className="tabular shrink-0 text-sm text-gray-700">
-                  <span className="font-semibold text-gray-900">{l.visits}</span> visits · <span className="font-semibold text-gray-900">{l.demos}</span> demos
+                  <span className="font-semibold text-gray-900">{l.visits}</span> {data.agent.workMode === 'remote' ? 'reached' : 'visits'} · <span className="font-semibold text-gray-900">{l.demos}</span> demos
                 </p>
               </li>
             ))}
@@ -117,7 +118,7 @@ export default function AgentLogPage() {
   const { data, reload } = useAgent();
   return (
     <>
-      <PageTitle title="Daily log" subtitle="Write up the shops you visited and the demos you gave. They count towards your weekly bonus." />
+      <PageTitle title="Daily log" subtitle={`Write up ${data.agent.workMode === 'remote' ? 'the people you reached' : 'the shops you visited'} and the demos you gave. They count towards your weekly bonus.`} />
       <LogTab data={data} reload={reload} />
     </>
   );

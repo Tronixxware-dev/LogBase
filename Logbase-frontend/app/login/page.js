@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { googleAuth, login, setToken } from '@/lib/api';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { useNativeApp } from '@/lib/nativeApp';
 import { afterSignInTheme } from '@/lib/theme';
-import { clearPin, markUnlocked, pinDevice, setPinSetup } from '@/lib/appLock';
+import { clearPin, clearPinDevice, clearPinSetupSkipped, hasPin, markLocked, markUnlocked, pinDevice, pinOwnedBy, pinSetupSkipped, setPinSetup } from '@/lib/appLock';
 import PinSignIn from '@/components/PinSignIn';
 
 export default function LoginPage() {
@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [deleted, setDeleted] = useState(false); // sent here right after deleting the account
   const [account, setAccount] = useState(null); // the account remembered on this phone: it signs in with its PIN
   const [usePassword, setUsePassword] = useState(false);
+  const resetPin = useRef(false); // the person chose "Forgot PIN?": the password sign-in then makes a NEW PIN
 
   // the email used last time on this device is filled in (never the password: the phone's or browser's password manager offers that)
   useEffect(() => {
@@ -60,15 +61,29 @@ export default function LoginPage() {
     return '/dashboard';
   }
 
-  // byPin: signed in with the PIN. A password sign-in in the app starts over with a new PIN (the old one may be forgotten).
+  // byPin: signed in with the PIN.
+  // A password sign-in in the app KEEPS this person's PIN that is already on the phone (it is never asked for again as a "new" one).
+  // A new PIN is only asked for when there is none (first time, or another account used this phone), or when "Forgot PIN?" was chosen.
   function enter(data, { byPin = false } = {}) {
     setToken(data.token);
     afterSignInTheme();
-    markUnlocked();
-    if (inApp && !byPin) {
-      clearPin();
-      setPinSetup(true);
+    if (!inApp || byPin) {
+      markUnlocked();
+    } else {
+      const userId = data.user && data.user.id;
+      if (!resetPin.current && hasPin() && pinOwnedBy(userId)) {
+        // their own PIN is still here. If the phone's PIN sign-in is still linked, there is nothing to ask. If it is not (the server could
+        // not be reached when the PIN was made, or the phone was forgotten), the PIN screen opens once: typing the same PIN links it again.
+        const device = pinDevice();
+        if (device && String(device.userId) === String(userId)) markUnlocked();
+        else markLocked();
+      } else {
+        clearPin();
+        if (!pinSetupSkipped()) setPinSetup(true); // "Skip for now" is remembered: it is not asked at every sign-in
+        markUnlocked();
+      }
     }
+    resetPin.current = false;
     router.push(data.user && data.user.role === 'agent' ? '/agent' : nextPage());
   }
 
@@ -122,7 +137,14 @@ export default function LoginPage() {
         subtitle="Enter your PIN to open LogBase."
         footer={
           <>
-            <button type="button" onClick={() => setUsePassword(true)} className="font-medium text-primary hover:underline">
+            <button
+              type="button"
+              onClick={() => {
+                resetPin.current = true;
+                setUsePassword(true);
+              }}
+              className="font-medium text-primary hover:underline"
+            >
               Forgot PIN? Use password
             </button>
             <span className="mx-2 text-gray-300">·</span>
@@ -130,6 +152,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 clearPin();
+                clearPinSetupSkipped();
                 setAccount(null);
               }}
               className="font-medium text-primary hover:underline"
@@ -142,8 +165,15 @@ export default function LoginPage() {
         <PinSignIn
           account={account}
           onSuccess={(data) => enter(data, { byPin: true })}
-          onUsePassword={(message) => {
-            clearPin();
+          onUsePassword={(message, code) => {
+            // too many wrong PINs: forget it and make a new one. Any other reason (this phone's PIN sign-in was removed on the server, the password
+            // changed): the PIN on the phone is still theirs, only the link to the server is dropped and made again the next time they type the PIN.
+            if (code === 'PIN_LOCKED') {
+              clearPin();
+              clearPinSetupSkipped();
+            } else {
+              clearPinDevice();
+            }
             setAccount(null);
             setError(message);
           }}

@@ -8,6 +8,7 @@ import { businessTypeOf, hasFeature } from '@/lib/businessTypes';
 
 // "Store: Ikeja" in the top bar: which store this person is working in. Only shown when the business has more than one store.
 // Sales, purchases and stock changes are recorded in this store, and lists show its stock.
+// On phones (below sm) it is just the store icon and an arrow, so the page name in the bar keeps its room.
 export default function StoreSwitcher() {
   const { user } = useUser();
   const { shops, active, multiple, switchTo } = useShops();
@@ -51,19 +52,20 @@ export default function StoreSwitcher() {
   if (!hasFeature(businessTypeOf(user), 'products') || !multiple || !active) return null;
 
   return (
-    <div className="relative min-w-0" ref={box}>
+    <div className="relative min-w-0 shrink-0" ref={box}>
       <button
         type="button"
         onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Store: ${active.name}. Change store`}
-        className="flex h-10 w-full min-w-0 max-w-[9rem] items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 shadow-xs transition hover:border-gray-300 hover:shadow-sm sm:max-w-[15rem]"
+        title={active.name}
+        className="flex h-10 w-10 min-w-0 items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-0 text-sm text-gray-700 shadow-xs transition hover:border-gray-300 hover:shadow-sm sm:w-full sm:max-w-[15rem] sm:justify-start sm:gap-2 sm:px-3"
       >
         <Icon name="store" className="h-4 w-4 shrink-0 text-primary" />
         <span className="hidden text-gray-400 sm:inline">Store:</span>
-        <span className="truncate font-medium text-gray-900">{active.name}</span>
-        <Icon name="chevron" className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="hidden truncate font-medium text-gray-900 sm:block">{active.name}</span>
+        <Icon name="chevron" className={`h-3 w-3 shrink-0 text-gray-400 transition-transform sm:h-4 sm:w-4 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <ul
