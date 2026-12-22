@@ -65,8 +65,8 @@ export default async function GetApp({ searchParams }) {
           ) : (
             <div className="flex items-center justify-center gap-3 rounded-2xl border border-dashed border-gray-300 px-6 py-4 text-left text-gray-500">
               <span>
-                <span className="block text-lg font-semibold leading-tight text-gray-700">iPhone app</span>
-                <span className="block text-xs">Coming soon</span>
+                <span className="block text-lg font-semibold leading-tight text-gray-700">App Store</span>
+                <span className="block text-xs">Search &ldquo;LogBase&rdquo; on the App Store</span>
               </span>
             </div>
           )}

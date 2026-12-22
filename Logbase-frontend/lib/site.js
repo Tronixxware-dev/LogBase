@@ -71,8 +71,8 @@ export function naira(amount) {
 // Where the LogBase app can be downloaded. The /get page sends each phone to the right store:
 // Android phones to Google Play, iPhones to the App Store. Print the web address mylogbase.com/get on QR codes
 // (not a store link), so the codes keep working when these links change.
-// Once the iPhone app is live, set NEXT_PUBLIC_IOS_APP_URL in the frontend .env (the App Store address of the app).
+// The iPhone app is live: its App Store address is the fallback below. Set NEXT_PUBLIC_IOS_APP_URL in the frontend .env only to override it.
 export const APP_LINKS = {
   android: 'https://play.google.com/store/apps/details?id=com.mylogbase.app',
-  ios: process.env.NEXT_PUBLIC_IOS_APP_URL || '',
+  ios: process.env.NEXT_PUBLIC_IOS_APP_URL || 'https://apps.apple.com/ng/app/logbase/id6835763613',
 };

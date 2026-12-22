@@ -6,6 +6,7 @@ import HeroPhone from '@/components/site/HeroPhone';
 import Reveal from '@/components/site/Reveal';
 import { Icon } from '@/components/Icons';
 import InstallButton from '@/components/InstallButton';
+import StoreButtons from '@/components/site/StoreButtons';
 import { BrandMark } from '@/components/Navbar';
 import JsonLd from '@/components/site/JsonLd';
 import ReturnVisitRedirect from '@/components/site/ReturnVisitRedirect';
@@ -177,6 +178,8 @@ function Hero() {
                 <InstallButton variant="ghost" label="Install app" className="flex flex-1 justify-center sm:inline-flex sm:flex-none" />
               </div>
             </div>
+
+            <StoreButtons tone="onDark" className="mt-5" />
 
             <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-[#8dbab3]">
               <span className="inline-flex items-center gap-1.5"><Icon name="check" className="h-4 w-4 text-[#5eead4]" />Free to start</span>
@@ -413,7 +416,7 @@ function Features() {
             className="h-full"
             icon="bolt"
             title="Installs like an app"
-            text="Add LogBase to your phone or computer and open it from the home screen like any other app. No app store needed."
+            text="Get LogBase on Google Play or the App Store, or add it to your phone or computer from the browser and open it from the home screen like any other app."
           >
             <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-3.5">
               <BrandMark className="h-12 w-12" />
@@ -455,6 +458,42 @@ function HowItWorks() {
             </li>
           ))}
         </ol>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Download the app                                                    */
+/* ------------------------------------------------------------------ */
+
+function DownloadApp() {
+  return (
+    <section id="download" className="scroll-mt-20">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <Reveal>
+          <div className="grid items-center gap-8 rounded-3xl border border-gray-200 bg-gray-50 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
+            <div>
+              <h2 className="text-balance text-[1.7rem] font-semibold leading-tight tracking-tight text-gray-900 sm:text-4xl">Get the LogBase app</h2>
+              <p className="mt-4 max-w-xl text-gray-600">
+                Download LogBase on your phone and record sales, check stock and see who owes you, even with no network. Free to start, no card needed.
+              </p>
+              <StoreButtons tone="onLight" className="mt-6" />
+              <p className="mt-4 text-sm text-gray-500">
+                On a computer? Use LogBase in your browser, or{' '}
+                <Link href="/signup" className="font-medium text-primary hover:underline">create your free account</Link>.
+              </p>
+            </div>
+            <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs">
+              <BrandMark className="h-14 w-14" />
+              <span>
+                <span className="block text-lg font-semibold text-gray-900">LogBase</span>
+                <span className="block text-sm text-gray-500">Inventory, sales &amp; customers</span>
+                <span className="mt-1 block text-xs text-gray-400">Android · iPhone · Computer</span>
+              </span>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -524,6 +563,7 @@ export default function Home() {
         <Problems />
         <Features />
         <HowItWorks />
+        <DownloadApp />
         <PricingSection />
         <Faq />
         <ClosingCta />
