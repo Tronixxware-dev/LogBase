@@ -6,7 +6,7 @@ import { AGENT_OFFER } from '@/lib/agentOffer';
 import { applyAsAgent, googleAuth, registerBusiness, saveOrganization, setToken, uploadLogo } from '@/lib/api';
 import { BusinessPictureField } from '@/components/BusinessMark';
 import { afterSignInTheme } from '@/lib/theme';
-import { clearPin, markUnlocked, setPinSetup } from '@/lib/appLock';
+import { claimLock, hasPin, markUnlocked, setPinSetup } from '@/lib/appLock';
 import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField, PasswordHint } from '@/components/AuthShell';
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { Icon } from '@/components/Icons';
@@ -285,8 +285,8 @@ export default function SignupPage() {
     afterSignInTheme();
     markUnlocked();
     if (inApp) {
-      clearPin();
-      setPinSetup(true); // the app offers to create a PIN once the dashboard opens
+      claimLock(data.user && data.user.id); // another account's PIN on this phone is put away, not lost
+      if (!hasPin()) setPinSetup(true); // the app offers to create a PIN once the dashboard opens
     }
     router.push(data.user && data.user.role === 'agent' ? '/agent' : '/dashboard');
   }

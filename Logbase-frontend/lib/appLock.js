@@ -11,6 +11,7 @@ const FACE_KEY = 'logbase_app_lock'; // Face ID / fingerprint is switched on
 const OWNER_KEY = 'logbase_app_pin_owner'; // whose PIN it is (the account that set it)
 const DEVICE_KEY = 'logbase_pin_device'; // this phone's PIN sign-in: { userId, name, photoUrl, deviceId, secret }
 const SETUP_KEY = 'logbase_pin_setup'; // "ask to create a PIN" (set right after a password sign-in in the app)
+const VAULT_KEY = 'logbase_pin_vault'; // the PINs of OTHER accounts that used this phone: { userId: { pin, device } } (see switchAccount)
 const SKIP_KEY = 'logbase_pin_skipped'; // the person tapped "Skip for now": do not ask again at every sign-in (they can still make one on the Profile page)
 export const PIN_LENGTH = 4;
 export const MAX_PIN_TRIES = 5;
@@ -306,21 +307,98 @@ export function clearPin() {
   setFaceLockEnabled(false);
 }
 
-// The PIN stays on the phone when its owner logs out (they set it once, it is still there when they log back in, with the password or the PIN).
-// It is only removed when a DIFFERENT account signs in on this phone, or by "Forgot PIN?", "Not you?" or after too many wrong tries.
-export function claimLock(userId) {
-  if (!userId || !hasPin()) return;
+// ---- one PIN per account on this phone ----
+// Every account that uses this phone keeps its OWN PIN. The PIN of the account being used sits in the normal keys above (so the rest of the app
+// does not change); when another account signs in, the first one's PIN and PIN sign-in are put away here, and they come back when that account
+// signs in again. Nobody ever has to make a new PIN just because someone else used the phone.
+function readVault() {
+  try {
+    const v = JSON.parse(localStorage.getItem(VAULT_KEY) || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeVault(vault) {
+  try {
+    const ids = Object.keys(vault);
+    if (!ids.length) localStorage.removeItem(VAULT_KEY);
+    else localStorage.setItem(VAULT_KEY, JSON.stringify(vault));
+  } catch {
+    // storage blocked: nothing can be put away
+  }
+}
+
+function removeActiveKeys() {
+  try {
+    localStorage.removeItem(PIN_KEY);
+    localStorage.removeItem(OWNER_KEY);
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    // nothing to remove
+  }
+}
+
+// puts the PIN that is in use away under its owner (when there is one), leaving the normal keys empty
+export function stashActivePin() {
+  const pin = read(PIN_KEY);
   const owner = read(OWNER_KEY);
-  if (!owner) {
+  if (pin && owner) {
+    const vault = readVault();
+    vault[owner] = { pin, device: read(DEVICE_KEY) || null };
+    // this phone keeps the PINs of the few accounts that used it last
+    const ids = Object.keys(vault);
+    if (ids.length > 8) delete vault[ids.find((id) => id !== owner)];
+    writeVault(vault);
+  }
+  removeActiveKeys();
+  setFaceLockEnabled(false); // Face ID belongs to the account that turned it on: it is turned on again from the Profile page
+}
+
+// makes this account's PIN the one in use: the active one when it is theirs, else theirs from the vault, else none (the first PIN is made later)
+export function switchAccount(userId) {
+  if (!userId) return;
+  const id = String(userId);
+  const owner = read(OWNER_KEY);
+  if (read(PIN_KEY) && !owner) {
     // a PIN set before owners were recorded: it belongs to whoever is signed in now
     try {
-      localStorage.setItem(OWNER_KEY, String(userId));
+      localStorage.setItem(OWNER_KEY, id);
     } catch {
       // fine: it is claimed again next time
     }
     return;
   }
-  if (owner !== String(userId)) clearAppLock();
+  if (owner === id) return;
+  stashActivePin();
+  const vault = readVault();
+  const mine = vault[id];
+  if (mine && mine.pin) {
+    try {
+      localStorage.setItem(PIN_KEY, mine.pin);
+      localStorage.setItem(OWNER_KEY, id);
+      if (mine.device) localStorage.setItem(DEVICE_KEY, mine.device);
+    } catch {
+      // storage blocked: the PIN is made again
+    }
+    delete vault[id];
+    writeVault(vault);
+  } else {
+    clearPinSetupSkipped(); // another person on this phone: they are asked once
+  }
+}
+
+// The PIN stays on the phone when its owner logs out (they set it once, it is still there when they log back in, with the password or the PIN),
+// and when ANOTHER account uses the phone it is only put away (switchAccount), never lost.
+// It is only removed by "Forgot PIN?" (a new one is made), after too many wrong tries, or when the owner removes it on the Profile page.
+export function claimLock(userId) {
+  switchAccount(userId);
+}
+
+// "Not you?" on the PIN sign-in screen: the remembered account is put away (its PIN is kept for when it signs in again) and the password form opens
+export function setRememberedAccountAside() {
+  stashActivePin();
 }
 
 // the opposite: the next screen asks for the PIN once (used when the PIN is kept but this phone's PIN sign-in has to be linked again)

@@ -7,7 +7,7 @@ import AuthShell, { AuthButton, AuthDivider, AuthError, AuthField } from '@/comp
 import GoogleButton, { GOOGLE_SIGNUP_KEY, googleSignInConfigured } from '@/components/GoogleButton';
 import { useNativeApp } from '@/lib/nativeApp';
 import { afterSignInTheme } from '@/lib/theme';
-import { clearPin, clearPinDevice, clearPinSetupSkipped, hasPin, markLocked, markUnlocked, pinDevice, pinOwnedBy, pinSetupSkipped, setPinSetup } from '@/lib/appLock';
+import { claimLock, clearPin, clearPinDevice, clearPinSetupSkipped, hasPin, markLocked, markUnlocked, pinDevice, pinOwnedBy, pinSetupSkipped, setPinSetup, setRememberedAccountAside } from '@/lib/appLock';
 import PinSignIn from '@/components/PinSignIn';
 
 export default function LoginPage() {
@@ -71,6 +71,8 @@ export default function LoginPage() {
       markUnlocked();
     } else {
       const userId = data.user && data.user.id;
+      // every account on this phone has its own PIN: this account's comes back, and the PIN of whoever used the phone before is only put away
+      claimLock(userId);
       if (!resetPin.current && hasPin() && pinOwnedBy(userId)) {
         // their own PIN is still here. If the phone's PIN sign-in is still linked, there is nothing to ask. If it is not (the server could
         // not be reached when the PIN was made, or the phone was forgotten), the PIN screen opens once: typing the same PIN links it again.
@@ -151,8 +153,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => {
-                clearPin();
-                clearPinSetupSkipped();
+                setRememberedAccountAside(); // their PIN is kept for when they sign in again
                 setAccount(null);
               }}
               className="font-medium text-primary hover:underline"
